@@ -132,7 +132,7 @@ function LoginForm() {
             ) : (
               <>
                 Sign In
-                <ArrowRight className="w-4 h-4 ml-2 text-[#dc2626]" />
+                <ArrowRight className="w-4 h-4 ml-2 text-[#111827]" />
               </>
             )}
           </Button>
@@ -143,7 +143,7 @@ function LoginForm() {
             First time here?{' '}
             <Link
               href="/register"
-              className="font-semibold text-[#dc2626] hover:underline"
+              className="font-semibold text-[#111827] hover:underline"
             >
               Create an admin account
             </Link>
@@ -158,16 +158,11 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[#fafbfc]">
       <div className="w-full max-w-md">
-        {/* Logo header */}
+        {/* Brand header */}
         <div className="flex flex-col items-center mb-8">
-          <img
-            src="/logo.png"
-            alt="Reelman Flow Logo"
-            className="w-14 h-14 rounded-2xl object-cover shadow-md border border-gray-100 mb-3 hover:scale-105 transition-transform"
-          />
           <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Reelman</h1>
-            <span className="text-sm font-semibold text-[#2C8567] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Reelman</h1>
+            <span className="text-sm font-bold text-[#111827] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
               Flow
             </span>
           </div>
@@ -180,7 +175,7 @@ export default function LoginPage() {
           fallback={
             <Card className="rounded-2xl shadow-sm border-gray-100 p-6">
               <div className="h-48 flex items-center justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-[#dc2626]" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#111827]" />
               </div>
             </Card>
           }

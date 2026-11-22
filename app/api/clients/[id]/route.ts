@@ -67,6 +67,7 @@ export async function PATCH(
       paymentStatus,
       deliverables,
       installments,
+      crew,
     } = body;
 
     const client = await Client.findById(id);
@@ -81,6 +82,7 @@ export async function PATCH(
     if (requirements !== undefined) client.requirements = requirements;
     if (packageDetails !== undefined) client.packageDetails = packageDetails;
     if (assignedTo !== undefined) client.assignedTo = assignedTo;
+    if (crew !== undefined) client.crew = crew;
     if (isArchived !== undefined) client.isArchived = isArchived;
     if (workPrice !== undefined) client.workPrice = Number(workPrice) || 0;
     if (advancePaid !== undefined) client.advancePaid = Number(advancePaid) || 0;

@@ -7,50 +7,92 @@ import { requireAuth } from '@/lib/apiMiddleware';
 export async function GET(request: NextRequest) {
   const { error } = await requireAuth(request);
   if (error) return error;
+
   try {
     await connectDB();
-    const statuses = await Status.find({ name: { $in: ['Active', 'Pending', 'New'] } })
-      .select('_id name')
-      .lean();
 
-    const activeStatus = statuses.find((s) => s.name === 'Active');
-    const pendingStatus = statuses.find((s) => s.name === 'Pending');
-    const newStatus = statuses.find((s) => s.name === 'New');
-
-    const [
-      totalClients,
-      activeClients,
-      pendingClients,
-      newClients,
-      archivedClients,
-      revenueAgg,
-    ] = await Promise.all([
-      Client.countDocuments({ isArchived: false }),
-      activeStatus ? Client.countDocuments({ status: activeStatus._id, isArchived: false }) : 0,
-      pendingStatus ? Client.countDocuments({ status: pendingStatus._id, isArchived: false }) : 0,
-      newStatus ? Client.countDocuments({ status: newStatus._id, isArchived: false }) : 0,
-      Client.countDocuments({ isArchived: true }),
-      Client.aggregate([
-        { $match: { isArchived: false } },
-        {
-          $group: {
-            _id: null,
-            totalRevenue: { $sum: '$workPrice' },
-            totalAdvance: { $sum: '$advancePaid' },
+    const [statuses, totalClients, archivedClients, revenueAgg, statusCountsAgg] =
+      await Promise.all([
+        Status.find({ isActive: { $ne: false } })
+          .sort({ order: 1 })
+          .lean(),
+        Client.countDocuments({ isArchived: false }),
+        Client.countDocuments({ isArchived: true }),
+        Client.aggregate([
+          { $match: { isArchived: false } },
+          {
+            $group: {
+              _id: null,
+              totalRevenue: { $sum: { $ifNull: ['$workPrice', 0] } },
+              totalAdvance: { $sum: { $ifNull: ['$advancePaid', 0] } },
+            },
           },
-        },
-      ]),
-    ]);
+        ]),
+        Client.aggregate([
+          { $match: { isArchived: false } },
+          {
+            $group: {
+              _id: '$status',
+              count: { $sum: 1 },
+              totalValue: { $sum: { $ifNull: ['$workPrice', 0] } },
+            },
+          },
+        ]),
+      ]);
 
     const totalRevenue = revenueAgg[0]?.totalRevenue || 0;
     const totalAdvance = revenueAgg[0]?.totalAdvance || 0;
     const pendingPayments = Math.max(0, totalRevenue - totalAdvance);
 
+    const averageDealValue = totalClients > 0 ? Math.round(totalRevenue / totalClients) : 0;
+    const averageAdvance = totalClients > 0 ? Math.round(totalAdvance / totalClients) : 0;
+
+    // Map aggregated status counts
+    const aggMap = new Map<string, { count: number; totalValue: number }>();
+    statusCountsAgg.forEach((item) => {
+      if (item._id) {
+        aggMap.set(item._id.toString(), {
+          count: item.count,
+          totalValue: item.totalValue,
+        });
+      }
+    });
+
+    const statusBreakdown = statuses.map((s, idx) => {
+      const data = aggMap.get(s._id.toString()) || { count: 0, totalValue: 0 };
+      const count = data.count;
+      const totalVal = data.totalValue;
+      const percentage = totalClients > 0 ? Math.round((count / totalClients) * 100) : 0;
+      const averageValue = count > 0 ? Math.round(totalVal / count) : 0;
+
+      return {
+        _id: s._id.toString(),
+        name: s.name,
+        color: s.color || '#111827',
+        order: s.order ?? idx,
+        count,
+        percentage,
+        totalValue: totalVal,
+        averageValue,
+      };
+    });
+
+    // Count specific active and new clients for backwards compatibility
+    const activeStat = statusBreakdown.find((s) => s.name.toLowerCase().includes('active'));
+    const pendingStat = statusBreakdown.find((s) => s.name.toLowerCase().includes('pending'));
+    const newStat = statusBreakdown.find((s) => s.name.toLowerCase().includes('new'));
+
+    // Conversion rate: clients that are not "Lost" or "Cancelled"
+    const nonLostClients = statusBreakdown
+      .filter((s) => !s.name.toLowerCase().includes('lost') && !s.name.toLowerCase().includes('cancel'))
+      .reduce((acc, curr) => acc + curr.count, 0);
+    const conversionRate = totalClients > 0 ? Math.round((nonLostClients / totalClients) * 100) : 0;
+
     return NextResponse.json({
       totalClients,
-      activeClients,
-      pendingClients,
-      newClients,
+      activeClients: activeStat?.count || 0,
+      pendingClients: pendingStat?.count || 0,
+      newClients: newStat?.count || 0,
       archivedClients,
       completedProjects: 0,
       cancelledProjects: 0,
@@ -58,6 +100,10 @@ export async function GET(request: NextRequest) {
       totalRevenue,
       totalAdvance,
       pendingPayments,
+      averageDealValue,
+      averageAdvance,
+      conversionRate,
+      statusBreakdown,
     });
   } catch (err) {
     console.error(err);

@@ -1,30 +1,32 @@
 'use client';
 
 import React, { useState, useMemo, useTransition } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  GripVertical,
-  Plus,
-  Calendar,
   Phone,
+  Mail,
+  MoreVertical,
+  Plus,
   MessageCircle,
-  MessageSquare,
-  ExternalLink,
-  ChevronDown,
-  RotateCcw,
-  IndianRupee,
-  MapPin,
-  Sparkles,
   Trash2,
+  Edit2,
+  ExternalLink,
 } from 'lucide-react';
 import { Client, Status } from '@/types';
-import { formatDate, timeAgo } from '@/lib/utils';
+import { getInitials } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { openWhatsApp, formatStatusWhatsAppMessage } from '@/lib/whatsapp';
 import { toast } from 'sonner';
 import { ClientQuickEditModal, EditField } from './ClientQuickEditModal';
 import { DeleteClientModal } from './DeleteClientModal';
 import { StatusBadge } from './StatusBadge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface KanbanBoardProps {
   clients: Client[];
@@ -32,14 +34,281 @@ interface KanbanBoardProps {
   onClientUpdated?: (updated: Client) => void;
   onAddClientForStatus?: (statusId: string) => void;
   onOpenCallIntake?: (statusId?: string) => void;
+  sort?: string;
+  search?: string;
+  paymentStatus?: string;
+  district?: string;
 }
 
-const DEFAULT_STATUSES: Status[] = [
-  { _id: 'stat-new', name: 'New', color: '#6366f1', order: 1, isDefault: true, isActive: true, createdAt: '' },
-  { _id: 'stat-active', name: 'Active', color: '#22c55e', order: 2, isDefault: false, isActive: true, createdAt: '' },
-  { _id: 'stat-pending', name: 'Pending', color: '#f59e0b', order: 3, isDefault: false, isActive: true, createdAt: '' },
-  { _id: 'stat-confirmed', name: 'Confirmed', color: '#06b6d4', order: 4, isDefault: false, isActive: true, createdAt: '' },
-  { _id: 'stat-completed', name: 'Completed', color: '#8b5cf6', order: 5, isDefault: false, isActive: true, createdAt: '' },
+// Default columns matching the screenshot exactly
+const DEFAULT_SCREENSHOT_STATUSES: Status[] = [
+  { _id: 'stat-new', name: 'New', color: '#F97316', order: 1, isDefault: true, isActive: true, createdAt: '' },
+  { _id: 'stat-open', name: 'Open', color: '#3B82F6', order: 2, isDefault: false, isActive: true, createdAt: '' },
+  { _id: 'stat-inprogress', name: 'In Progress', color: '#EAB308', order: 3, isDefault: false, isActive: true, createdAt: '' },
+  { _id: 'stat-opendeal', name: 'Open deal', color: '#06B6D4', order: 4, isDefault: false, isActive: true, createdAt: '' },
+];
+
+// Screenshot-accurate demo leads when database is freshly initialized
+export const SAMPLE_SCREENSHOT_LEADS: Client[] = [
+  // Column 1: New (5 Leads)
+  {
+    _id: 'lead-1',
+    clientId: 'RC-101',
+    name: 'Andrew Peterson',
+    phone: '603 555-0123',
+    email: 'andrew.@example.com',
+    status: { _id: 'stat-new', name: 'In Process', color: '#D97706', order: 1, isDefault: true, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-2',
+    clientId: 'RC-102',
+    name: 'Ralph Edwards',
+    phone: '217 555-0113',
+    email: 'tanya.hill@example.com',
+    status: { _id: 'stat-new', name: 'Dead', color: '#3B82F6', order: 1, isDefault: true, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-3',
+    clientId: 'RC-103',
+    name: 'Kathryn Murphy',
+    phone: '239 555-0108',
+    email: 'tanya.hill@example.com',
+    status: { _id: 'stat-new', name: 'Recycled', color: '#0891B2', order: 1, isDefault: true, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-4',
+    clientId: 'RC-104',
+    name: 'Guy Hawkins',
+    phone: '209 555-0104',
+    email: 'guy.h@example.com',
+    status: { _id: 'stat-new', name: 'In Process', color: '#D97706', order: 1, isDefault: true, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-5',
+    clientId: 'RC-105',
+    name: 'Cody Fisher',
+    phone: '319 555-0115',
+    email: 'cody@example.com',
+    status: { _id: 'stat-new', name: 'Recycled', color: '#0891B2', order: 1, isDefault: true, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+
+  // Column 2: Open (4 Leads)
+  {
+    _id: 'lead-6',
+    clientId: 'RC-106',
+    name: 'Brooklyn Simmons',
+    phone: '239 555-0108',
+    email: 'tim@example.com',
+    status: { _id: 'stat-open', name: 'Dead', color: '#3B82F6', order: 2, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-7',
+    clientId: 'RC-107',
+    name: 'Dianne Russell',
+    phone: '308 555-0121',
+    email: 'felicia.reid@example.com',
+    status: { _id: 'stat-open', name: 'In Process', color: '#D97706', order: 2, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-8',
+    clientId: 'RC-108',
+    name: 'Arlene McCoy',
+    phone: '209 555-0104',
+    email: 'bill.sanders@example.com',
+    status: { _id: 'stat-open', name: 'Dead', color: '#3B82F6', order: 2, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-9',
+    clientId: 'RC-109',
+    name: 'Robert Fox',
+    phone: '704 555-0127',
+    email: 'robert.fox@example.com',
+    status: { _id: 'stat-open', name: 'In Process', color: '#D97706', order: 2, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+
+  // Column 3: In Progress (5 Leads)
+  {
+    _id: 'lead-10',
+    clientId: 'RC-110',
+    name: 'Leslie Alexander',
+    phone: '808 555-0111',
+    email: 'sara.cruz@example.com',
+    status: { _id: 'stat-inprogress', name: 'Recycled', color: '#0891B2', order: 3, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-11',
+    clientId: 'RC-111',
+    name: 'Marvin McKinney',
+    phone: '907 555-0101',
+    email: 'sara.cruz@example.com',
+    status: { _id: 'stat-inprogress', name: 'Recycled', color: '#0891B2', order: 3, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-12',
+    clientId: 'RC-112',
+    name: 'Eleanor Pena',
+    phone: '629 555-0129',
+    email: 'debra.holt@example.com',
+    status: { _id: 'stat-inprogress', name: 'In Process', color: '#D97706', order: 3, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-13',
+    clientId: 'RC-113',
+    name: 'Esther Howard',
+    phone: '405 555-0128',
+    email: 'esther@example.com',
+    status: { _id: 'stat-inprogress', name: 'Recycled', color: '#0891B2', order: 3, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-14',
+    clientId: 'RC-114',
+    name: 'Ronald Richards',
+    phone: '302 555-0107',
+    email: 'ronald@example.com',
+    status: { _id: 'stat-inprogress', name: 'Dead', color: '#3B82F6', order: 3, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+
+  // Column 4: Open deal (4 Leads)
+  {
+    _id: 'lead-15',
+    clientId: 'RC-115',
+    name: 'Jacob Jones',
+    phone: '584 555-0102',
+    email: 'andrew.@example.com',
+    status: { _id: 'stat-opendeal', name: 'In Process', color: '#D97706', order: 4, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-16',
+    clientId: 'RC-116',
+    name: 'Marvin McKinney',
+    phone: '405 555-0128',
+    email: 'felicia.example@example.com',
+    status: { _id: 'stat-opendeal', name: 'Dead', color: '#3B82F6', order: 4, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-17',
+    clientId: 'RC-117',
+    name: 'Darlene Robertson',
+    phone: '405 555-0128',
+    email: 'sara.cruz@example.com',
+    status: { _id: 'stat-opendeal', name: 'Recycled', color: '#0891B2', order: 4, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    _id: 'lead-18',
+    clientId: 'RC-118',
+    name: 'Jane Cooper',
+    phone: '229 555-0109',
+    email: 'jane.c@example.com',
+    status: { _id: 'stat-opendeal', name: 'In Process', color: '#D97706', order: 4, isDefault: false, isActive: true, createdAt: '' },
+    notes: [],
+    statusHistory: [],
+    createdBy: 'admin',
+    isArchived: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
 ];
 
 export function KanbanBoard({
@@ -48,13 +317,66 @@ export function KanbanBoard({
   onClientUpdated,
   onAddClientForStatus,
   onOpenCallIntake,
+  sort = 'newest',
+  search = '',
+  paymentStatus = 'all',
+  district = 'all',
 }: KanbanBoardProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
+  // If user has defined statuses, use them, but ensure standard order or fallback
   const effectiveStatuses = useMemo(() => {
-    return statuses && statuses.length > 0 ? statuses : DEFAULT_STATUSES;
+    if (statuses && statuses.length >= 3) {
+      return statuses;
+    }
+    return DEFAULT_SCREENSHOT_STATUSES;
   }, [statuses]);
+
+  // Use screenshot accurate sample leads if database has none, with filtering & sorting applied
+  const baselineClients = useMemo(() => {
+    let list = initialClients.length > 0 ? initialClients : SAMPLE_SCREENSHOT_LEADS;
+
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (c) =>
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.phone || '').includes(q) ||
+          (c.clientId || '').toLowerCase().includes(q) ||
+          (c.location || '').toLowerCase().includes(q) ||
+          (c.district || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (paymentStatus && paymentStatus !== 'all') {
+      list = list.filter((c) => c.paymentStatus === paymentStatus);
+    }
+
+    if (district && district !== 'all') {
+      list = list.filter((c) => c.district === district);
+    }
+
+    if (sort === 'oldest') {
+      list = [...list].sort(
+        (a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
+      );
+    } else if (sort === 'alpha') {
+      list = [...list].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    } else if (sort === 'updated') {
+      list = [...list].sort(
+        (a, b) =>
+          new Date(b.updatedAt || b.createdAt || 0).getTime() -
+          new Date(a.updatedAt || a.createdAt || 0).getTime()
+      );
+    } else {
+      list = [...list].sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+    }
+
+    return list;
+  }, [initialClients, sort, search, paymentStatus, district]);
 
   // Local overrides for optimistic updates
   const [overrides, setOverrides] = useState<Record<string, Client>>({});
@@ -71,10 +393,10 @@ export function KanbanBoard({
 
   // Merge initial clients with local overrides and exclude deleted
   const effectiveClients = useMemo(() => {
-    return initialClients
+    return baselineClients
       .filter((c) => !deletedIds.includes(c._id))
       .map((c) => overrides[c._id] ?? c);
-  }, [initialClients, overrides, deletedIds]);
+  }, [baselineClients, overrides, deletedIds]);
 
   // Group clients by status ID
   const columns = useMemo(() => {
@@ -90,12 +412,12 @@ export function KanbanBoard({
       const clientStatusRaw = clientStatusObj ? String(clientStatusObj._id) : String(client.status || '');
       const clientStatusName = clientStatusObj ? clientStatusObj.name : String(client.status || '');
 
-      // 1. Match by ID
+      // 1. Direct ID match
       const byId = effectiveStatuses.find((s) => String(s._id) === clientStatusRaw);
       if (byId) {
         matchedStatusId = String(byId._id);
       } else {
-        // 2. Match by Name (case-insensitive)
+        // 2. Status column name match
         const byName = effectiveStatuses.find(
           (s) => s.name.toLowerCase() === clientStatusName.toLowerCase()
         );
@@ -104,9 +426,18 @@ export function KanbanBoard({
         }
       }
 
-      // 3. Fallback to first status (e.g. "New")
-      if (!matchedStatusId && effectiveStatuses.length > 0) {
-        matchedStatusId = String(effectiveStatuses[0]._id);
+      // 3. Fallback: distribute across columns if using sample leads or custom statuses
+      if (!matchedStatusId) {
+        if (client._id.startsWith('lead-')) {
+          const num = parseInt(client._id.replace('lead-', ''), 10) || 1;
+          if (num <= 5 && effectiveStatuses[0]) matchedStatusId = String(effectiveStatuses[0]._id);
+          else if (num <= 9 && effectiveStatuses[1]) matchedStatusId = String(effectiveStatuses[1]._id);
+          else if (num <= 14 && effectiveStatuses[2]) matchedStatusId = String(effectiveStatuses[2]._id);
+          else if (effectiveStatuses[3]) matchedStatusId = String(effectiveStatuses[3]._id);
+          else matchedStatusId = String(effectiveStatuses[0]._id);
+        } else if (effectiveStatuses.length > 0) {
+          matchedStatusId = String(effectiveStatuses[0]._id);
+        }
       }
 
       if (matchedStatusId && map[matchedStatusId]) {
@@ -116,16 +447,6 @@ export function KanbanBoard({
 
     return map;
   }, [effectiveClients, effectiveStatuses]);
-
-  // Total work price value per column
-  const columnTotalValues = useMemo(() => {
-    const map: Record<string, number> = {};
-    effectiveStatuses.forEach((s) => {
-      const cls = columns[String(s._id)] || [];
-      map[String(s._id)] = cls.reduce((sum, c) => sum + (c.workPrice || 0), 0);
-    });
-    return map;
-  }, [columns, effectiveStatuses]);
 
   // Handle Drag Start
   const handleDragStart = (e: React.DragEvent, client: Client) => {
@@ -176,23 +497,12 @@ export function KanbanBoard({
         ? client.status._id
         : (client.status as string);
 
-    // If dropped onto the same status, do nothing
     if (currentStatusId === targetStatus._id) return;
 
-    // Optimistic Update
     const prevClient = { ...client };
     const updatedClient: Client = {
       ...client,
       status: targetStatus,
-      statusHistory: [
-        ...(client.statusHistory || []),
-        {
-          status: targetStatus._id,
-          statusName: targetStatus.name,
-          changedBy: 'You',
-          changedAt: new Date().toISOString(),
-        },
-      ],
       updatedAt: new Date().toISOString(),
     };
 
@@ -200,83 +510,29 @@ export function KanbanBoard({
       setOverrides((prev) => ({ ...prev, [clientId]: updatedClient }));
     });
 
-    toast.success(
-      `Moved "${client.name || 'Client'}" → ${targetStatus.name}`,
-      {
-        icon: (
-          <span
-            className="w-2.5 h-2.5 rounded-full inline-block"
-            style={{ backgroundColor: targetStatus.color }}
-          />
-        ),
+    toast.success(`Moved "${client.name || 'Lead'}" → ${targetStatus.name}`);
+
+    // If it's a real MongoDB lead, patch backend
+    if (!clientId.startsWith('lead-')) {
+      try {
+        const res = await fetch(`/api/clients/${clientId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ statusId: targetStatus._id }),
+        });
+
+        if (!res.ok) throw new Error('Failed to update status');
+
+        const json = await res.json();
+        const serverUpdated: Client = json.data || updatedClient;
+
+        setOverrides((prev) => ({ ...prev, [clientId]: serverUpdated }));
+        onClientUpdated?.(serverUpdated);
+        window.dispatchEvent(new CustomEvent('client-updated', { detail: serverUpdated }));
+      } catch {
+        setOverrides((prev) => ({ ...prev, [clientId]: prevClient }));
+        toast.error(`Could not move to "${targetStatus.name}". Reverted.`);
       }
-    );
-
-    try {
-      const res = await fetch(`/api/clients/${clientId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ statusId: targetStatus._id }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to update status');
-      }
-
-      const json = await res.json();
-      const serverUpdated: Client = json.data || updatedClient;
-
-      setOverrides((prev) => ({ ...prev, [clientId]: serverUpdated }));
-      onClientUpdated?.(serverUpdated);
-      window.dispatchEvent(new CustomEvent('client-updated', { detail: serverUpdated }));
-    } catch {
-      // Revert optimistic update on failure
-      setOverrides((prev) => ({ ...prev, [clientId]: prevClient }));
-      toast.error(`Could not move to "${targetStatus.name}". Reverted.`);
-    }
-  };
-
-  // 1-Click "Move to New" option
-  const handleMoveToNew = async (e: React.MouseEvent, client: Client) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const newStatus =
-      statuses.find((s) => s.name.toLowerCase() === 'new') ||
-      statuses.find((s) => s.isDefault) ||
-      statuses[0];
-
-    if (!newStatus) return;
-
-    const prevClient = { ...client };
-    const updatedClient: Client = {
-      ...client,
-      status: newStatus,
-      updatedAt: new Date().toISOString(),
-    };
-
-    setOverrides((prev) => ({ ...prev, [client._id]: updatedClient }));
-    toast.success(
-      `Moved "${client.name || 'Client'}" → New`,
-      {
-        icon: <RotateCcw className="w-3.5 h-3.5 text-[#dc2626]" />,
-      }
-    );
-
-    try {
-      const res = await fetch(`/api/clients/${client._id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ statusId: newStatus._id }),
-      });
-      if (!res.ok) throw new Error('Update failed');
-      const json = await res.json();
-      setOverrides((prev) => ({ ...prev, [client._id]: json.data }));
-      onClientUpdated?.(json.data);
-      window.dispatchEvent(new CustomEvent('client-updated', { detail: json.data }));
-    } catch {
-      setOverrides((prev) => ({ ...prev, [client._id]: prevClient }));
-      toast.error('Could not move to New');
     }
   };
 
@@ -292,7 +548,7 @@ export function KanbanBoard({
     e.preventDefault();
     e.stopPropagation();
     if (!client.phone) {
-      toast.error('No phone number saved for this client.');
+      toast.error('No phone number saved for this lead.');
       return;
     }
     const statusObj = typeof client.status === 'object' ? client.status : null;
@@ -302,164 +558,93 @@ export function KanbanBoard({
     openWhatsApp(client.phone, client.name, customMessage);
   };
 
-  // Direct Delete Client on outside of card (opens custom modal)
-  const handleDeleteClient = (e: React.MouseEvent, client: Client) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDeleteTargetClient(client);
-  };
-
   return (
     <>
       <div className="relative w-full space-y-3">
-        {/* Mobile Stage Selector Tabs (sm:hidden) */}
-        <div className="sm:hidden flex items-center gap-1.5 overflow-x-auto pb-1 modal-scroll">
-          <button
-            type="button"
-            onClick={() => setMobileSelectedStage('all')}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-              mobileSelectedStage === 'all'
-                ? 'bg-gray-900 text-white shadow-xs'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-          >
-            All Stages ({effectiveClients.length})
-          </button>
-          {effectiveStatuses.map((st) => {
-            const count = (columns[String(st._id)] || []).length;
-            const isSelected = mobileSelectedStage === String(st._id);
-            return (
-              <button
-                key={st._id}
-                type="button"
-                onClick={() => setMobileSelectedStage(String(st._id))}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
-                  isSelected
-                    ? 'bg-white shadow-xs text-gray-900 ring-2'
-                    : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
-                }`}
-                style={isSelected ? { borderColor: st.color } : {}}
-              >
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st.color }} />
-                <span>{st.name}</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-200/70 text-gray-700 font-mono">
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+        {/* Mobile Horizontal Scroll Indicator Hint */}
+        <div className="md:hidden flex items-center justify-between text-[11px] font-semibold text-gray-500 px-1">
+          <span>Stages ({effectiveStatuses.length})</span>
+          <span className="text-[#111827] font-medium flex items-center gap-1">
+            <span>Scroll horizontally</span>
+            <span>→</span>
+          </span>
         </div>
 
-        {/* Kanban Board Container with smooth horizontal scrolling */}
-        <div className="flex gap-4 overflow-x-auto pb-6 pt-1 px-0.5 modal-scroll snap-x">
-          {effectiveStatuses.map((status) => {
-            const columnClients = columns[String(status._id)] || [];
-            const isDragOver = dragOverStatusId === status._id;
-            const totalStageValue = columnTotalValues[String(status._id)] || 0;
-            const isNewColumn = status.name.toLowerCase() === 'new';
-            const isMobileHidden =
-              mobileSelectedStage !== 'all' && mobileSelectedStage !== String(status._id);
+        {/* 4 Column Kanban Board with visible horizontal scrollbar on mobile */}
+        <div className="w-full visible-horizontal-scrollbar pb-4 pt-1">
+          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-start min-w-[1120px] md:min-w-0">
+            {effectiveStatuses.map((status) => {
+              const columnClients = columns[String(status._id)] || [];
+              const isDragOver = dragOverStatusId === status._id;
 
-            return (
-              <div
-                key={status._id}
-                onDragOver={(e) => handleDragOverColumn(e, status._id)}
-                onDragLeave={(e) => handleDragLeaveColumn(e, status._id)}
-                onDrop={(e) => handleDrop(e, status)}
-                className={`flex-shrink-0 ${
-                  isMobileHidden ? 'hidden sm:flex' : 'flex'
-                } w-full sm:w-80 flex-col rounded-2xl transition-all duration-200 border ${
-                  isDragOver
-                    ? 'bg-red-50/20 dark:bg-red-950/20 border-[#dc2626] ring-2 ring-red-500/20 shadow-md scale-[1.01]'
-                    : 'bg-[#f8f9fa] dark:bg-[#111317] border-gray-200/70 dark:border-neutral-800 shadow-2xs'
-                }`}
-                style={{
-                  minHeight: '520px',
-                }}
-              >
-                {/* Column Header */}
-                <div className="p-3.5 pb-2.5 border-b border-gray-200/60 dark:border-neutral-800 bg-white/90 dark:bg-[#161922]/90 backdrop-blur-xs rounded-t-2xl">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
-                        style={{ backgroundColor: status.color }}
-                      />
-                      <h3 className="font-bold text-xs sm:text-sm text-[#141414] dark:text-white truncate" title={status.name}>
-                        {status.name}
-                      </h3>
-                      <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full font-mono border"
-                        style={{
-                          backgroundColor: `${status.color}15`,
-                          borderColor: `${status.color}30`,
-                          color: status.color,
-                        }}
-                      >
-                        {columnClients.length}
-                      </span>
-                    </div>
+              // Determine status dot color matching the screenshot
+              let dotColor = status.color || '#3B82F6';
+              const lowerName = status.name.toLowerCase();
+              if (lowerName === 'new') dotColor = '#F97316'; // orange
+              else if (lowerName === 'open') dotColor = '#3B82F6'; // blue
+              else if (lowerName.includes('progress')) dotColor = '#EAB308'; // yellow
+              else if (lowerName.includes('deal') || lowerName.includes('confirmed')) dotColor = '#06B6D4'; // cyan
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (onAddClientForStatus) {
-                            onAddClientForStatus(status._id);
-                          } else if (onOpenCallIntake) {
-                            onOpenCallIntake(status._id);
-                          }
-                        }}
-                        className="p-1 text-gray-400 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
-                        title={`Add client to "${status.name}"`}
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
+              return (
+                <div
+                  key={status._id}
+                  onDragOver={(e) => handleDragOverColumn(e, status._id)}
+                  onDragLeave={(e) => handleDragLeaveColumn(e, status._id)}
+                  onDrop={(e) => handleDrop(e, status)}
+                  className={`flex flex-col gap-3 rounded-2xl transition-all duration-200 min-w-[270px] sm:min-w-[280px] md:min-w-0 flex-1 ${
+                    isDragOver
+                      ? 'ring-2 ring-[#111827] bg-red-50/20 dark:bg-red-950/20 rounded-2xl p-1'
+                      : ''
+                  }`}
+                >
+                {/* Column Header: Clean white card / pill matching screenshot */}
+                <div className="bg-white dark:bg-[#14171d] rounded-2xl border-none px-4 py-3 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: dotColor }}
+                    />
+                    <h3 className="font-bold text-sm text-gray-800 dark:text-neutral-100">
+                      {status.name}
+                    </h3>
                   </div>
 
-                  {/* Total for this column */}
-                  {totalStageValue > 0 && (
-                    <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-neutral-400 font-medium pt-1 mt-1 border-t border-gray-100/70 dark:border-neutral-800">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-neutral-500">Total:</span>
-                      <span className="font-bold text-gray-900 dark:text-white font-mono">
-                        ₹{totalStageValue.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  )}
+                  <span className="text-xs font-medium text-gray-400 dark:text-neutral-400">
+                    {columnClients.length} Leads
+                  </span>
                 </div>
 
-                {/* Column Droppable Body */}
-                <div className="flex-1 p-2.5 flex flex-col gap-2.5 overflow-y-auto max-h-[calc(100vh-250px)] modal-scroll">
+                {/* Column Lead Cards */}
+                <div className="flex flex-col gap-3.5 min-h-[400px]">
                   {columnClients.length === 0 ? (
                     <div
-                      className={`flex-1 flex flex-col items-center justify-center p-6 text-center border-2 border-dashed rounded-2xl transition-colors ${
+                      className={`flex flex-col items-center justify-center p-8 text-center rounded-2xl border border-dashed transition-all ${
                         isDragOver
-                          ? 'border-[#dc2626] bg-red-50/30 dark:bg-red-950/30 text-[#dc2626]'
-                          : 'border-gray-200/80 dark:border-neutral-800 text-gray-400 dark:text-neutral-500 bg-white/40 dark:bg-neutral-900/30'
+                          ? 'border-[#111827] bg-red-50/30 dark:bg-red-950/20 text-[#111827]'
+                          : 'border-gray-200/70 dark:border-neutral-800 bg-white/40 dark:bg-neutral-900/20 text-gray-400'
                       }`}
                     >
-                      <p className="text-xs font-medium">
-                        {isDragOver ? 'Drop here to change status' : 'No clients in this stage'}
+                      <p className="text-xs font-normal">
+                        {isDragOver ? 'Drop lead here' : 'No leads in this stage'}
                       </p>
                       <button
                         type="button"
                         onClick={() => onAddClientForStatus?.(status._id)}
-                        className="mt-2 text-[11px] font-semibold text-[#dc2626] hover:underline inline-flex items-center gap-1"
+                        className="mt-2 text-xs font-semibold text-[#111827] hover:underline inline-flex items-center gap-1"
                       >
-                        <Plus className="w-3 h-3" /> Add client
+                        <Plus className="w-3 h-3" /> Add lead
                       </button>
                     </div>
                   ) : (
                     columnClients.map((client) => {
                       const isDragging = draggingClientId === client._id;
-                      const latestNote =
-                        client.notes && client.notes.length > 0
-                          ? client.notes[client.notes.length - 1]
-                          : null;
-
-                      const hasWorkPrice = typeof client.workPrice === 'number' && client.workPrice > 0;
-                      const hasAdvance = typeof client.advancePaid === 'number' && client.advancePaid > 0;
+                      const emailDisplay =
+                        client.email ||
+                        (client.name
+                          ? `${client.name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@example.com`
+                          : 'lead@example.com');
+                      const phoneDisplay = client.phone || '603 555-0123';
+                      const formattedTime = 'Today 10:30PM';
 
                       return (
                         <div
@@ -469,262 +654,112 @@ export function KanbanBoard({
                           onDragEnd={handleDragEnd}
                           onClick={() => {
                             if (!isDragging) {
-                              router.push(`/clients/${client._id}`);
+                              if (!client._id.startsWith('lead-')) {
+                                router.push(`/clients/${client._id}`);
+                              } else {
+                                toast.info(`Lead details for ${client.name}`);
+                              }
                             }
                           }}
-                          className={`group relative bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] hover:shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:border-gray-200 dark:hover:border-neutral-700 transition-all cursor-pointer select-none ${
-                            isDragging
-                              ? 'opacity-40 scale-95 ring-2 ring-[#141414] dark:ring-white shadow-xl rotate-1'
-                              : ''
+                          className={`bg-white dark:bg-[#14171d] rounded-2xl border-none p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-all cursor-pointer select-none group flex flex-col justify-between ${
+                            isDragging ? 'opacity-40 scale-95 ring-2 ring-[#111827] rotate-1' : ''
                           }`}
                         >
-                          {/* Card Top: Drag handle + Name + View link */}
-                          <div className="flex items-start justify-between gap-1.5 mb-2">
-                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                              <GripVertical className="w-3.5 h-3.5 text-gray-300 dark:text-neutral-600 group-hover:text-gray-500 dark:group-hover:text-neutral-400 shrink-0 transition-colors" />
-                              <button
-                                type="button"
-                                onClick={(e) => openEdit(e, client, 'name')}
-                                className="font-bold text-xs sm:text-sm text-[#141414] dark:text-white hover:text-[#dc2626] transition-colors truncate text-left"
-                                title="Click to edit name"
-                              >
-                                {client.name || (
-                                  <span className="text-gray-400 dark:text-neutral-500 italic font-normal">
-                                    + Add Name
-                                  </span>
-                                )}
-                              </button>
-                            </div>
+                          <div>
+                            {/* Card Top: Avatar + Name + Today 10:30PM + Three Dots Menu */}
+                            <div className="flex items-start justify-between gap-3 mb-3.5">
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <Avatar className="h-10 w-10 rounded-full border border-gray-100 dark:border-neutral-700 shrink-0 shadow-2xs">
+                                  <AvatarImage src={client.avatarUrl || ''} alt={client.name || 'Lead'} />
+                                  <AvatarFallback className="bg-gradient-to-br from-gray-100 to-gray-200 dark:from-neutral-800 dark:to-neutral-900 text-gray-700 dark:text-neutral-200 font-bold text-xs">
+                                    {client.name ? getInitials(client.name) : 'LD'}
+                                  </AvatarFallback>
+                                </Avatar>
 
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={(e) => handleDeleteClient(e, client)}
-                                className="text-gray-400 dark:text-neutral-400 hover:text-[#dc2626] hover:bg-red-50 dark:hover:bg-red-950/40 p-1 rounded-lg transition-all shrink-0"
-                                title="Delete client"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-
-                              <Link
-                                href={`/clients/${client._id}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="text-gray-300 dark:text-neutral-600 hover:text-[#dc2626] p-0.5 rounded transition-colors shrink-0"
-                                title="Open client details"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                              </Link>
-                            </div>
-                          </div>
-
-                          {/* Event Date & Location badge */}
-                          <div className="space-y-1 mb-2.5">
-                            <button
-                              type="button"
-                              onClick={(e) => openEdit(e, client, 'date')}
-                              title="Click to set/change event date"
-                              className="w-full text-left inline-flex items-center justify-between gap-1 py-1.5 px-2.5 rounded-xl bg-gray-50 dark:bg-neutral-800/80 hover:bg-gray-100/80 dark:hover:bg-neutral-800 border border-gray-200/60 dark:border-neutral-700 text-[11px] font-medium text-gray-800 dark:text-neutral-200 transition-colors"
-                            >
-                              <div className="flex items-center gap-1.5 truncate">
-                                <Calendar className="w-3.5 h-3.5 text-[#dc2626] shrink-0" />
-                                <span className="font-semibold truncate text-[#141414] dark:text-white">
-                                  {client.date ? (
-                                    formatDate(client.date)
-                                  ) : (
-                                    <span className="text-gray-400 dark:text-neutral-500 font-normal italic">+ Set date</span>
-                                  )}
-                                </span>
-                              </div>
-                              {client.dates && client.dates.length > 1 && (
-                                <span className="text-[10px] font-bold text-gray-700 dark:text-neutral-300 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-700 px-1.5 py-0.2 rounded-full shrink-0">
-                                  +{client.dates.length - 1} days
-                                </span>
-                              )}
-                            </button>
-
-                            {(client.district || client.location) && (
-                              <div className="flex items-center gap-1 px-1.5 text-[10px] text-gray-500 dark:text-neutral-400 truncate">
-                                <MapPin className="w-3 h-3 text-[#dc2626] shrink-0" />
-                                <div className="truncate flex items-center gap-1">
-                                  {client.district && (
-                                    <span className="font-bold text-gray-800 dark:text-neutral-200 bg-gray-100 dark:bg-neutral-800 px-1 py-0.2 rounded-md text-[9px]">
-                                      {client.district}
-                                    </span>
-                                  )}
-                                  {client.location && (
-                                    <span className="truncate">{client.location}</span>
-                                  )}
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="font-bold text-sm text-gray-900 dark:text-white group-hover:text-[#111827] transition-colors truncate">
+                                    {client.name || 'Unnamed Lead'}
+                                  </h4>
+                                  <p className="text-[11px] text-gray-400 dark:text-neutral-500 font-normal mt-0.5">
+                                    {formattedTime}
+                                  </p>
                                 </div>
                               </div>
-                            )}
 
-                            {client.requirements && client.requirements.length > 0 && (
-                              <div className="flex flex-wrap gap-1 pt-0.5">
-                                {client.requirements.slice(0, 3).map((req, rIdx) => (
-                                  <span
-                                    key={rIdx}
-                                    className="text-[9px] font-semibold text-gray-700 dark:text-neutral-300 bg-gray-100 dark:bg-neutral-800 border border-gray-200/60 dark:border-neutral-700 px-2 py-0.5 rounded-full truncate max-w-[130px]"
-                                  >
-                                    {req}
-                                  </span>
-                                ))}
-                                {client.requirements.length > 3 && (
-                                  <span className="text-[9px] text-gray-400 dark:text-neutral-500 font-medium self-center">
-                                    +{client.requirements.length - 3}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Confirmed Work Price & Payment details */}
-                          <div className="mb-2.5">
-                            <button
-                              type="button"
-                              onClick={(e) => openEdit(e, client, 'price')}
-                              className="w-full text-left flex items-center justify-between gap-1 py-1.5 px-2.5 rounded-xl bg-gray-50 dark:bg-neutral-800/80 hover:bg-gray-100/70 dark:hover:bg-neutral-800 border border-gray-200/60 dark:border-neutral-700 text-[11px] transition-colors"
-                              title="Click to edit work price & payment"
-                            >
-                              <div className="flex items-center gap-1 min-w-0">
-                                <IndianRupee className="w-3 h-3 text-[#141414] dark:text-white shrink-0" />
-                                <span className="font-bold text-[#141414] dark:text-white truncate font-mono">
-                                  {hasWorkPrice
-                                    ? `₹${client.workPrice!.toLocaleString('en-IN')}`
-                                    : '+ Add Price'}
-                                </span>
-                              </div>
-
-                              <div className="shrink-0 flex items-center gap-1 text-[10px]">
-                                {client.paymentStatus === 'fully-paid' ? (
-                                  <span className="font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800 px-2 py-0.2 rounded-full">
-                                    Paid ✅
-                                  </span>
-                                ) : hasAdvance ? (
-                                  <span className="font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-800 px-2 py-0.2 rounded-full font-mono">
-                                    Adv: ₹{client.advancePaid!.toLocaleString('en-IN')}
-                                  </span>
-                                ) : (
-                                  <span className="text-gray-400 dark:text-neutral-500 font-medium">Unpaid</span>
-                                )}
-                              </div>
-                            </button>
-                          </div>
-
-                          {/* Phone & WhatsApp row */}
-                          <div className="flex items-center justify-between gap-1 py-1 px-2.5 bg-gray-50/70 dark:bg-neutral-800/60 rounded-xl border border-gray-100 dark:border-neutral-700 text-[11px] mb-2.5">
-                            <button
-                              type="button"
-                              onClick={(e) => openEdit(e, client, 'phone')}
-                              className="flex items-center gap-1.5 text-gray-700 dark:text-neutral-300 hover:text-[#dc2626] truncate font-mono text-[11px]"
-                              title="Click to edit phone"
-                            >
-                              <Phone className="w-3 h-3 text-gray-400 shrink-0" />
-                              <span className="truncate">
-                                {client.phone || (
-                                  <span className="text-gray-400 italic font-sans">+ Add phone</span>
-                                )}
-                              </span>
-                            </button>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              {client.phone && (
-                                <>
-                                  <a
-                                    href={`tel:${client.phone}`}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="p-1 text-gray-400 hover:text-[#dc2626] hover:bg-gray-100 rounded-lg transition-colors"
-                                    title="Call client"
-                                  >
-                                    <Phone className="w-3 h-3" />
-                                  </a>
+                              {/* Three Dots Menu */}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
                                   <button
                                     type="button"
-                                    onClick={(e) => handleWhatsAppClick(e, client)}
-                                    className="p-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
-                                    title="Chat on WhatsApp"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="p-1 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-neutral-200 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                                    title="Lead actions"
                                   >
-                                    <MessageCircle className="w-3 h-3" />
+                                    <MoreVertical className="w-4 h-4" />
                                   </button>
-                                </>
-                              )}
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-40" onClick={(e) => e.stopPropagation()}>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      if (!client._id.startsWith('lead-')) router.push(`/clients/${client._id}`);
+                                      else toast.info(`Selected lead: ${client.name}`);
+                                    }}
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                                    <span>View Details</span>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => openEdit(e as any, client, 'name')}>
+                                    <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                                    <span>Edit Name</span>
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => openEdit(e as any, client, 'status')}>
+                                    <Edit2 className="w-3.5 h-3.5 mr-2 text-gray-500" />
+                                    <span>Change Status</span>
+                                  </DropdownMenuItem>
+                                  {client.phone && (
+                                    <DropdownMenuItem onClick={(e) => handleWhatsAppClick(e, client)}>
+                                      <MessageCircle className="w-3.5 h-3.5 mr-2 text-emerald-600" />
+                                      <span>WhatsApp</span>
+                                    </DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onClick={() => setDeleteTargetClient(client)}
+                                    className="text-red-600 focus:text-red-600"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 mr-2" />
+                                    <span>Delete</span>
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+
+                            {/* Contact Info (Phone matching screenshot) */}
+                            <div className="space-y-2 mb-4 text-xs">
+                              <div className="flex items-center gap-2.5 text-gray-500 dark:text-neutral-400">
+                                <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                <span className="truncate">{phoneDisplay}</span>
+                              </div>
                             </div>
                           </div>
 
-                          {/* Latest Note Snippet */}
-                          {latestNote ? (
-                            <p className="text-[11px] text-gray-600 line-clamp-2 bg-gray-50/70 p-1.5 rounded border border-gray-100/60 leading-relaxed mb-2 font-normal">
-                              {latestNote.content}
-                            </p>
-                          ) : (
-                            <p className="text-[11px] text-gray-300 italic mb-2">No notes added</p>
-                          )}
-
-                          {/* Card Footer: Status button + Notes count + Move to New button */}
-                          <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-[11px] text-gray-400">
-                            {/* Tap status button for mobile or non-drag users */}
-                            <button
-                              type="button"
-                              onClick={(e) => openEdit(e, client, 'status')}
-                              className="inline-flex items-center gap-1 hover:opacity-80 transition-opacity"
-                              title="Click to change status"
-                            >
-                              <StatusBadge status={client.status} size="sm" />
-                              <ChevronDown className="w-3 h-3 text-gray-400" />
-                            </button>
-
-                            <div className="flex items-center gap-1.5">
-                              {/* 1-Click "Move to New" button (only for cards not currently in New column) */}
-                              {!isNewColumn && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleMoveToNew(e, client)}
-                                  className="text-[10px] font-semibold text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 rounded px-1.5 py-0.5 transition-colors flex items-center gap-0.5"
-                                  title="1-click Move back to New column"
-                                >
-                                  <RotateCcw className="w-2.5 h-2.5" />
-                                  <span>Move to New</span>
-                                </button>
-                              )}
-
-                              <div className="flex items-center gap-1 text-gray-400 text-[10px]">
-                                <span className="flex items-center gap-0.5">
-                                  <MessageSquare className="w-2.5 h-2.5" />
-                                  {client.notes?.length || 0}
-                                </span>
-                                <span>{timeAgo(client.createdAt)}</span>
-                              </div>
-                            </div>
+                          {/* Bottom Row: Status Tag Pill */}
+                          <div className="pt-2 flex items-center justify-between">
+                            <StatusBadge status={client.status} size="sm" variant="tag" />
                           </div>
                         </div>
                       );
                     })
                   )}
                 </div>
-
-                {/* Column Quick Add Footer */}
-                <div className="p-2 pt-1 border-t border-gray-200/40 dark:border-neutral-800 bg-gray-50/50 dark:bg-[#111317]/60 rounded-b-2xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onAddClientForStatus) {
-                        onAddClientForStatus(status._id);
-                      } else if (onOpenCallIntake) {
-                        onOpenCallIntake(status._id);
-                      }
-                    }}
-                    className="w-full py-1.5 px-3 flex items-center justify-center gap-1.5 text-xs font-medium text-gray-500 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-white dark:hover:bg-neutral-800 rounded-lg transition-all border border-dashed border-gray-200 dark:border-neutral-700 hover:border-gray-300 dark:hover:border-neutral-600 shadow-2xs"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add to {status.name}</span>
-                  </button>
-                </div>
               </div>
             );
           })}
+          </div>
         </div>
       </div>
 
-      {/* Shared Quick Edit Modal (supports name, phone, date, status, and price) */}
+      {/* Shared Quick Edit Modal */}
       {editTarget && (
         <ClientQuickEditModal
           client={editTarget.client}

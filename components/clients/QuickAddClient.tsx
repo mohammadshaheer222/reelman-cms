@@ -43,7 +43,55 @@ import {
   MessageSquare,
   ChevronDown,
   Search,
+  Camera,
+  Video,
+  Film,
+  Plane,
+  Users,
 } from 'lucide-react';
+
+const QUICK_REQUIREMENTS = [
+  'Wedding Photography',
+  'Candid Photography',
+  'Traditional Video',
+  'Cinematography Reel',
+  'Drone Coverage',
+  'Pre-Wedding Shoot',
+  'Luxury Wedding Album',
+];
+
+interface TeamMemberAvailability {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  phone?: string;
+  isCommitted?: boolean;
+  conflictDetails?: {
+    clientId: string;
+    clientName: string;
+    location: string;
+    role: string;
+    date: string;
+  } | null;
+}
+
+interface SelectedCrewItem {
+  role: string;
+  userId?: string;
+  name: string;
+  phone?: string;
+  payout?: number;
+}
+
+const CREW_ROLES_OPTIONS = [
+  { id: 'lead_photo', role: 'Lead Photographer', icon: Camera, color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+  { id: 'candid_photo', role: 'Candid Photographer', icon: Camera, color: 'text-teal-700 bg-teal-50 border-teal-200' },
+  { id: 'cinematographer', role: 'Cinematographer', icon: Video, color: 'text-blue-700 bg-blue-50 border-blue-200' },
+  { id: 'traditional_video', role: 'Traditional Videographer', icon: Film, color: 'text-indigo-700 bg-indigo-50 border-indigo-200' },
+  { id: 'drone_pilot', role: 'Drone Pilot', icon: Plane, color: 'text-amber-700 bg-amber-50 border-amber-200' },
+  { id: 'assistant', role: 'Assistant / Lighting', icon: Users, color: 'text-purple-700 bg-purple-50 border-purple-200' },
+];
 
 interface QuickAddClientProps {
   open: boolean;
@@ -130,6 +178,126 @@ export function QuickAddClient({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Crew Assignment state with tick options
+  const [teamList, setTeamList] = useState<TeamMemberAvailability[]>([]);
+  const [crewRoleOptions, setCrewRoleOptions] = useState(CREW_ROLES_OPTIONS);
+  const [customCrewRoleInput, setCustomCrewRoleInput] = useState('');
+  const [tickedCrewRoles, setTickedCrewRoles] = useState<Record<string, SelectedCrewItem>>({});
+  const [showCrewSection, setShowCrewSection] = useState(false);
+  const [customQuickService, setCustomQuickService] = useState('');
+
+  // Manual add option for Quick-Tick Shoot Services
+  const handleManualAddQuickService = () => {
+    const val = customQuickService.trim();
+    if (!val) return;
+    if (!selectedRequirements.includes(val)) {
+      setSelectedRequirements((prev) => [...prev, val]);
+    }
+    handleAddRequirement(val);
+    setCustomQuickService('');
+    toast.success(`Added & selected "${val}"`);
+  };
+
+  // Manual add option for Crew & Photographer Roles
+  const handleManualAddCrewRole = () => {
+    const val = customCrewRoleInput.trim();
+    if (!val) return;
+
+    // Check if role already exists in options
+    const existing = crewRoleOptions.find(
+      (c) => c.role.toLowerCase() === val.toLowerCase()
+    );
+    const roleId = existing ? existing.id : `custom_${Date.now()}`;
+
+    if (!existing) {
+      setCrewRoleOptions((prev) => [
+        ...prev,
+        {
+          id: roleId,
+          role: val,
+          icon: Users,
+          color: 'text-gray-700 bg-gray-50 border-gray-200',
+        },
+      ]);
+    }
+
+    // Automatically tick and select this role
+    setTickedCrewRoles((prev) => ({
+      ...prev,
+      [roleId]: prev[roleId] || {
+        role: val,
+        name: '',
+        userId: '',
+        phone: '',
+      },
+    }));
+
+    setCustomCrewRoleInput('');
+    toast.success(`Added & ticked role "${val}"`);
+  };
+
+  // Fetch team roster & live conflict availability when modal opens or primary shoot date changes
+  useEffect(() => {
+    if (!open) return;
+    const targetDate = dates[0]?.trim();
+    const url = targetDate ? `/api/team?date=${encodeURIComponent(targetDate)}` : '/api/team';
+    fetch(url)
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data && Array.isArray(json.data)) {
+          setTeamList(json.data);
+        }
+      })
+      .catch(() => {});
+  }, [open, dates[0]]);
+
+  const handleToggleCrewRole = (roleKey: string, roleName: string) => {
+    setTickedCrewRoles((prev) => {
+      const next = { ...prev };
+      if (next[roleKey]) {
+        delete next[roleKey];
+      } else {
+        next[roleKey] = {
+          role: roleName,
+          name: '',
+          userId: '',
+          phone: '',
+        };
+      }
+      return next;
+    });
+  };
+
+  const handleSelectTeamMemberForRole = (roleKey: string, userId: string) => {
+    const member = teamList.find((m) => m._id === userId);
+    setTickedCrewRoles((prev) => {
+      const current = prev[roleKey] || { role: roleKey, name: '' };
+      return {
+        ...prev,
+        [roleKey]: {
+          ...current,
+          userId: userId || undefined,
+          name: member ? member.name : current.name,
+          phone: member?.phone || current.phone,
+        },
+      };
+    });
+  };
+
+  const handleCustomCrewName = (roleKey: string, nameValue: string) => {
+    setTickedCrewRoles((prev) => {
+      const current = prev[roleKey] || { role: roleKey, name: '' };
+      return {
+        ...prev,
+        [roleKey]: {
+          ...current,
+          userId: undefined,
+          name: nameValue,
+        },
+      };
+    });
+  };
 
   // Availability conflict detector state
   const [existingShootsMap, setExistingShootsMap] = useState<Record<string, CalendarShootEvent[]>>({});
@@ -274,7 +442,7 @@ export function QuickAddClient({
       setPackageDetails((prev) => (prev ? `${prev}\n\n${extracted}` : extracted));
       setActiveTab('package');
       toast.success(`Converted ${file.name} to package text`, {
-        icon: <CheckCircle2 className="w-4 h-4 text-[#dc2626]" />,
+        icon: <CheckCircle2 className="w-4 h-4 text-[#111827]" />,
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error extracting PDF text';
@@ -319,6 +487,17 @@ export function QuickAddClient({
       paymentStatus = 'advance-received';
     }
 
+    const crewToSave = Object.values(tickedCrewRoles)
+      .filter((c) => c.name && c.name.trim() !== '')
+      .map((c) => ({
+        role: c.role,
+        name: c.name.trim(),
+        userId: c.userId || undefined,
+        phone: c.phone || undefined,
+        payout: c.payout || undefined,
+        assignedDate: validDates[0] || undefined,
+      }));
+
     try {
       const res = await fetch('/api/clients', {
         method: 'POST',
@@ -331,6 +510,7 @@ export function QuickAddClient({
           date: validDates[0] || undefined,
           dates: validDates,
           requirements: selectedRequirements,
+          crew: crewToSave.length > 0 ? crewToSave : undefined,
           workPrice: numericPrice,
           advancePaid: numericAdvance,
           paymentStatus,
@@ -344,7 +524,7 @@ export function QuickAddClient({
       if (!res.ok) throw new Error(data.error || 'Failed to create client');
 
       toast.success('Client added successfully', {
-        icon: <CheckCircle2 className="w-4 h-4 text-[#dc2626]" />,
+        icon: <CheckCircle2 className="w-4 h-4 text-[#111827]" />,
       });
 
       // Reset form
@@ -354,6 +534,9 @@ export function QuickAddClient({
       setLocation('');
       setDates(['']);
       setSelectedRequirements([]);
+      setTickedCrewRoles({});
+      setCustomCrewRoleInput('');
+      setCustomQuickService('');
       setReqSearch('');
       setNewCustomReq('');
       setShowReqDropdown(false);
@@ -523,14 +706,14 @@ export function QuickAddClient({
 
               <div className="space-y-1.5">
                 <Label htmlFor="clientDistrict" className="text-xs font-semibold text-gray-700 flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#dc2626]" />
+                  <MapPin className="w-3 h-3 text-[#111827]" />
                   <span>District / Region</span>
                 </Label>
                 <select
                   id="clientDistrict"
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full h-9.5 text-xs bg-white rounded-xl border border-gray-200 px-3 text-gray-800 focus:outline-hidden focus:border-[#dc2626] transition-colors"
+                  className="w-full h-9.5 text-xs bg-white rounded-xl border border-gray-200 px-3 text-gray-800 focus:outline-hidden focus:border-[#111827] transition-colors"
                 >
                   <option value="">Select District (Kerala & India)...</option>
                   <optgroup label="🌴 Kerala Districts">
@@ -572,14 +755,14 @@ export function QuickAddClient({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold text-gray-700 flex items-center gap-1">
-                    <Calendar className="w-3 h-3 text-[#2C8567]" />
+                    <Calendar className="w-3 h-3 text-[#111827]" />
                     <span>Event Date</span>
                   </Label>
                   {dates.length <= 1 ? (
                     <button
                       type="button"
                       onClick={handleAddDate}
-                      className="text-[11px] font-semibold text-[#2C8567] hover:underline"
+                      className="text-[11px] font-semibold text-[#111827] hover:underline"
                     >
                       + Multi-day shoot
                     </button>
@@ -587,7 +770,7 @@ export function QuickAddClient({
                     <button
                       type="button"
                       onClick={handleAddDate}
-                      className="text-[11px] font-semibold text-[#2C8567] hover:underline flex items-center gap-1"
+                      className="text-[11px] font-semibold text-[#111827] hover:underline flex items-center gap-1"
                     >
                       <Plus className="w-3 h-3" />
                       <span>Add day</span>
@@ -758,7 +941,7 @@ export function QuickAddClient({
                     onClick={() => setShowReqDropdown((prev) => !prev)}
                     className={`w-full h-9.5 px-3 rounded-xl border text-xs sm:text-sm bg-white flex items-center justify-between transition-colors shadow-2xs ${
                       showReqDropdown
-                        ? 'border-[#2C8567] ring-1 ring-[#2C8567]'
+                        ? 'border-[#111827] ring-1 ring-[#111827]'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
@@ -776,7 +959,7 @@ export function QuickAddClient({
                     </div>
                     <ChevronDown
                       className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-150 ${
-                        showReqDropdown ? 'rotate-180 text-[#2C8567]' : ''
+                        showReqDropdown ? 'rotate-180 text-[#111827]' : ''
                       }`}
                     />
                   </button>
@@ -813,7 +996,7 @@ export function QuickAddClient({
                           <button
                             type="button"
                             onClick={() => handleAddRequirement(reqSearch.trim())}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[#2C8567] hover:bg-emerald-50 rounded-lg transition-colors font-semibold text-left"
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[#111827] hover:bg-gray-100 rounded-lg transition-colors font-semibold text-left"
                           >
                             <Plus className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Add & select &ldquo;{reqSearch.trim()}&rdquo;</span>
@@ -835,7 +1018,7 @@ export function QuickAddClient({
                               onClick={() => handleToggleRequirement(req.name)}
                               className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-lg transition-colors text-left ${
                                 isSelected
-                                  ? 'bg-emerald-50 text-emerald-900 font-semibold'
+                                  ? 'bg-gray-100 text-gray-900 font-semibold'
                                   : 'text-gray-700 hover:bg-gray-50'
                               }`}
                             >
@@ -843,7 +1026,7 @@ export function QuickAddClient({
                                 <div
                                   className={`w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
                                     isSelected
-                                      ? 'bg-[#2C8567] border-[#2C8567] text-white'
+                                      ? 'bg-[#111827] border-[#111827] text-white'
                                       : 'border-gray-300 bg-white'
                                   }`}
                                 >
@@ -884,7 +1067,7 @@ export function QuickAddClient({
                                 setNewCustomReq('');
                               }
                             }}
-                            className="h-8 px-2.5 text-xs bg-[#2C8567] hover:bg-[#236d54] text-white shrink-0 font-medium disabled:opacity-50"
+                            className="h-8 px-2.5 text-xs bg-[#111827] hover:bg-[#1f2937] text-white shrink-0 font-medium disabled:opacity-50"
                           >
                             <Plus className="w-3.5 h-3.5 mr-0.5" />
                             Add
@@ -898,7 +1081,7 @@ export function QuickAddClient({
                         <button
                           type="button"
                           onClick={() => setShowReqDropdown(false)}
-                          className="font-semibold text-[#2C8567] hover:underline"
+                          className="font-semibold text-[#111827] hover:underline"
                         >
                           Done
                         </button>
@@ -915,9 +1098,9 @@ export function QuickAddClient({
                 {selectedRequirements.map((req) => (
                   <span
                     key={req}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-900 border border-emerald-200/80 animate-in fade-in"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-900 border border-gray-200 animate-in fade-in"
                   >
-                    <Check className="w-3 h-3 text-[#2C8567]" />
+                    <Check className="w-3 h-3 text-[#111827]" />
                     <span>{req}</span>
                     <button
                       type="button"
@@ -930,6 +1113,253 @@ export function QuickAddClient({
                 ))}
               </div>
             )}
+
+            {/* 1. Quick-Tick Shoot Deliverables */}
+            <div className="space-y-1.5 pt-1">
+              <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
+                Quick-Tick Shoot Services:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_REQUIREMENTS.map((req) => {
+                  const isChecked = selectedRequirements.includes(req);
+                  return (
+                    <button
+                      key={req}
+                      type="button"
+                      onClick={() => handleToggleRequirement(req)}
+                      className={`text-xs px-2.5 py-1 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
+                        isChecked
+                          ? 'bg-[#111827] text-white border-[#111827] font-semibold shadow-2xs'
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 font-medium'
+                      }`}
+                    >
+                      <span
+                        className={`w-3.5 h-3.5 rounded flex items-center justify-center border text-[10px] ${
+                          isChecked ? 'bg-white text-[#111827] border-white font-bold' : 'border-gray-400 bg-white'
+                        }`}
+                      >
+                        {isChecked && '✓'}
+                      </span>
+                      <span>{req}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Manual Add Option for Quick-Tick Shoot Services */}
+              <div className="flex items-center gap-2 pt-1">
+                <div className="relative flex-1">
+                  <Input
+                    placeholder="Type custom service to add & tick (e.g. 4K Drone Teaser)..."
+                    value={customQuickService}
+                    onChange={(e) => setCustomQuickService(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleManualAddQuickService();
+                      }
+                    }}
+                    className="h-8.5 text-xs bg-white rounded-xl border-gray-200 pr-16"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!customQuickService.trim()}
+                    onClick={handleManualAddQuickService}
+                    className="absolute right-1 top-1 h-6.5 px-2.5 text-[11px] font-bold bg-[#111827] hover:bg-[#1f2937] text-white rounded-lg cursor-pointer disabled:opacity-40"
+                  >
+                    + Add
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Production Crew & Team Assignment with Tick Options & Live Date Conflict Alerts */}
+            <div className="pt-3 border-t border-gray-100 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-gray-800 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-[#111827]" />
+                  <span>Assign Crew & Photographers</span>
+                  <span className="text-[11px] font-normal text-gray-400">(Tick required roles)</span>
+                </Label>
+                <span className="text-[11px] font-medium text-gray-800 bg-gray-100 px-2 py-0.5 rounded-full border border-gray-200">
+                  {Object.keys(tickedCrewRoles).length} ticked
+                </span>
+              </div>
+
+              {/* Tick options grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {crewRoleOptions.map((item) => {
+                  const isTicked = !!tickedCrewRoles[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleToggleCrewRole(item.id, item.role)}
+                      className={`flex items-center gap-2 p-2 rounded-xl border text-xs text-left transition-all cursor-pointer ${
+                        isTicked
+                          ? 'border-[#111827] bg-gray-100 text-gray-950 font-bold shadow-2xs'
+                          : 'border-gray-200 bg-gray-50/50 hover:bg-gray-100 text-gray-700'
+                      }`}
+                    >
+                      <div
+                        className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
+                          isTicked
+                            ? 'bg-[#111827] border-[#111827] text-white'
+                            : 'bg-white border-gray-300'
+                        }`}
+                      >
+                        {isTicked && <Check className="w-3 h-3 stroke-[3]" />}
+                      </div>
+                      <div className="truncate flex-1">
+                        <div className="truncate text-[11px]">{item.role}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Manual add custom crew role option */}
+              <div className="flex items-center gap-1.5 pt-1">
+                <div className="relative flex-1">
+                  <Input
+                    placeholder="Type custom crew role & press Add (e.g. Gimbal Operator, Sound Tech)..."
+                    value={customCrewRoleInput}
+                    onChange={(e) => setCustomCrewRoleInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleManualAddCrewRole();
+                      }
+                    }}
+                    className="h-8.5 text-xs bg-white rounded-xl border-gray-200 pr-16"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!customCrewRoleInput.trim()}
+                    onClick={handleManualAddCrewRole}
+                    className="absolute right-1 top-1 h-6.5 px-2.5 text-[11px] font-bold bg-[#111827] hover:bg-[#1f2937] text-white rounded-lg cursor-pointer disabled:opacity-40"
+                  >
+                    + Add
+                  </Button>
+                </div>
+              </div>
+
+              {/* For each ticked role, inline team member picker with live availability */}
+              {Object.keys(tickedCrewRoles).length > 0 && (
+                <div className="space-y-2 p-3 bg-gray-50/80 rounded-xl border border-gray-200/70">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                    Select Crew Members for Ticked Roles:
+                  </p>
+                  <div className="space-y-2">
+                    {crewRoleOptions.filter((c) => !!tickedCrewRoles[c.id]).map((item) => {
+                      const crewData = tickedCrewRoles[item.id];
+                      const selectedMember = teamList.find((m) => m._id === crewData.userId);
+                      const hasConflict = selectedMember?.isCommitted;
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="bg-white p-2.5 rounded-xl border border-gray-200 shadow-2xs space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-[#111827]" />
+                              {item.role}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleCrewRole(item.id, item.role)}
+                              className="text-[10px] text-gray-400 hover:text-red-500 font-medium"
+                            >
+                              Untick
+                            </button>
+                          </div>
+
+                          {item.id === 'lead_photo' ? (
+                            /* Lead Photographer: Name only, no dropdown */
+                            <div className="space-y-1.5">
+                              <Input
+                                placeholder="Lead Photographer Name (e.g. Arun Kumar)..."
+                                value={crewData.name}
+                                onChange={(e) => handleCustomCrewName(item.id, e.target.value)}
+                                className="h-8.5 text-xs bg-white rounded-lg font-medium border-gray-200 focus-visible:ring-[#111827]"
+                                autoFocus
+                              />
+                              {(() => {
+                                const typed = crewData.name.trim().toLowerCase();
+                                if (!typed) return null;
+                                const conflictMember = teamList.find(
+                                  (m) => m.name.trim().toLowerCase() === typed && m.isCommitted
+                                );
+                                if (conflictMember) {
+                                  return (
+                                    <div className="p-1.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-[11px] flex items-center gap-1.5">
+                                      <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                                      <span>
+                                        <strong>{conflictMember.name}</strong> is already committed to{' '}
+                                        <strong>{conflictMember.conflictDetails?.clientName}</strong> on this date ({conflictMember.conflictDetails?.location})
+                                      </span>
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              })()}
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {/* Team Member Select */}
+                              <select
+                                value={crewData.userId || ''}
+                                onChange={(e) => {
+                                  if (e.target.value === '__custom__') {
+                                    handleCustomCrewName(item.id, '');
+                                  } else {
+                                    handleSelectTeamMemberForRole(item.id, e.target.value);
+                                  }
+                                }}
+                                className="w-full h-8 text-xs bg-white rounded-lg border border-gray-200 px-2 text-gray-800 focus:outline-hidden focus:border-[#111827]"
+                              >
+                                <option value="">Select team member...</option>
+                                {teamList.map((m) => (
+                                  <option key={m._id} value={m._id}>
+                                    {m.isCommitted ? '🔴 ' : '🟢 '}
+                                    {m.name} ({m.role}) {m.isCommitted ? `[Booked: ${m.conflictDetails?.clientName}]` : '[Available]'}
+                                  </option>
+                                ))}
+                                <option value="__custom__">✏️ Custom / Freelancer Name...</option>
+                              </select>
+
+                              {/* Freelancer Name Input (if not selected from team list or if custom) */}
+                              {(!crewData.userId || crewData.userId === '__custom__') && (
+                                <Input
+                                  placeholder="Enter freelance/crew name..."
+                                  value={crewData.name}
+                                  onChange={(e) => handleCustomCrewName(item.id, e.target.value)}
+                                  className="h-8 text-xs bg-white rounded-lg"
+                                />
+                              )}
+                            </div>
+                          )}
+
+                          {/* Live conflict warning alert */}
+                          {hasConflict && selectedMember && (
+                            <div className="p-1.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-[11px] flex items-center gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                              <span>
+                                <strong>{selectedMember.name}</strong> is already committed to{' '}
+                                <strong>{selectedMember.conflictDetails?.clientName}</strong> on this date ({selectedMember.conflictDetails?.location})
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Separate Field 1: Discussion Notes */}
             <div className="pt-3 border-t border-gray-100 space-y-1.5">
@@ -1027,9 +1457,9 @@ export function QuickAddClient({
               type="submit"
               size="sm"
               disabled={submitting}
-              className="h-9 bg-[#141414] hover:bg-black text-white font-semibold px-5 text-xs shadow-xs rounded-xl transition-all"
+              className="h-9 bg-[#111827] hover:bg-[#1f2937] text-white font-semibold px-5 text-xs shadow-xs rounded-xl transition-all cursor-pointer"
             >
-              {submitting ? 'Adding Client…' : 'Add Client'}
+              {submitting ? 'Adding Lead…' : 'Add Lead'}
             </Button>
           </div>
         </form>

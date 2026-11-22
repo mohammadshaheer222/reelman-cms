@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, MapPin } from 'lucide-react';
 import { useClients, useStatuses } from '@/hooks/useClients';
 import { ClientMapTracker } from '@/components/clients/ClientMapTracker';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
@@ -11,7 +11,6 @@ import { CardLoadingSkeleton } from '@/components/shared/LoadingSkeleton';
 export default function MapPage() {
   const [addClientOpen, setAddClientOpen] = useState(false);
 
-  // Fetch up to 250 clients to map regional distribution across Kerala and India
   const { clients, loading: clientsLoading, refetch } = useClients({
     limit: 250,
     sort: 'newest',
@@ -20,7 +19,6 @@ export default function MapPage() {
 
   const loading = (clientsLoading || statusesLoading) && clients.length === 0;
 
-  // Global listeners for client updates
   useEffect(() => {
     const handleCreated = () => refetch();
     const handleUpdated = () => refetch();
@@ -34,35 +32,35 @@ export default function MapPage() {
   }, [refetch]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 w-full">
+      {/* Header Banner matching other pages */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)]">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            <span>Client Geo Tracking</span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Interactive Map
+          <div className="flex items-center gap-1.5 mb-1">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#111827]">
+              Shoot Venues & Geography
             </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+            Locations & Visualizer
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Visual client tracker across Kerala districts (default) and Indian states with shoot locations and real-time contact actions.
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-normal">
+            Visual distribution of client bookings, wedding venues, and regional hubs across Kerala.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <Button
-            onClick={() => setAddClientOpen(true)}
-            className="flex items-center gap-2 bg-[#141414] hover:bg-black text-white rounded-xl shadow-xs px-4 py-2 font-semibold transition-all hover:shadow-sm"
-          >
-            <Plus className="w-4 h-4 text-[#dc2626]" />
-            <span>Add Client</span>
-          </Button>
-        </div>
+        <Button
+          onClick={() => setAddClientOpen(true)}
+          className="flex items-center gap-2 bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs px-4 py-2 font-semibold transition-all cursor-pointer self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Client</span>
+        </Button>
       </div>
 
       {/* Main Map Tracker */}
       {loading ? (
-        <CardLoadingSkeleton count={6} />
+        <CardLoadingSkeleton count={4} />
       ) : (
         <ClientMapTracker
           clients={clients}

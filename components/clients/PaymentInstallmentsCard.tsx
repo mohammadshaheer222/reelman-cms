@@ -1,22 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   IndianRupee,
   CheckCircle2,
   Clock,
-  AlertTriangle,
-  MessageCircle,
   Receipt,
   Sparkles,
-  ChevronRight,
   Edit2,
   Check,
   X,
-  CreditCard,
-  Building,
-  Banknote,
-  Send,
+  Plus,
+  Trash2,
+  RotateCcw,
 } from 'lucide-react';
 import { Client, PaymentInstallment, createDefaultInstallments } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -26,11 +22,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   openWhatsApp,
   formatPaymentReceiptWhatsAppMessage,
 } from '@/lib/whatsapp';
+import { InvoiceModal } from './InvoiceModal';
 import { toast } from 'sonner';
 
 interface PaymentInstallmentsCardProps {
@@ -50,14 +48,31 @@ export function PaymentInstallmentsCard({
       : createDefaultInstallments(client.workPrice || 0, client.advancePaid || 0)
   );
 
+  // Sync state when client changes
+  useEffect(() => {
+    if (client.installments && client.installments.length > 0) {
+      setInstallments(client.installments);
+    } else {
+      setInstallments(createDefaultInstallments(client.workPrice || 0, client.advancePaid || 0));
+    }
+  }, [client.installments, client.workPrice, client.advancePaid]);
+
+  // Payment Recording Modal
   const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
   const [paidAmountInput, setPaidAmountInput] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cash' | 'bank-transfer' | 'cheque'>('upi');
   const [saving, setSaving] = useState(false);
 
-  // Edit installment amount
-  const [editingInstallmentId, setEditingInstallmentId] = useState<string | null>(null);
-  const [editAmountVal, setEditAmountVal] = useState('');
+  // Add / Edit Stage Modal
+  const [stageModalOpen, setStageModalOpen] = useState(false);
+  const [editingStageId, setEditingStageId] = useState<string | null>(null);
+  const [stageNameInput, setStageNameInput] = useState('');
+  const [stageAmountInput, setStageAmountInput] = useState('');
+  const [stageDueDateInput, setStageDueDateInput] = useState('');
+
+  // Invoice Modal State
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [activeInvoiceInstallment, setActiveInvoiceInstallment] = useState<PaymentInstallment | null>(null);
 
   const workPrice = client.workPrice || 0;
   const totalCollected = installments.reduce((sum, inst) => {
@@ -126,32 +141,100 @@ export function PaymentInstallmentsCard({
     }
   };
 
-  const handleSaveCustomAmount = async (instId: string) => {
-    const numeric = parseFloat(editAmountVal) || 0;
-    const updated = installments.map((inst) => {
-      if (inst.id === instId) {
-        return {
-          ...inst,
-          amount: numeric,
-          percentage: workPrice > 0 ? Math.round((numeric / workPrice) * 100) : inst.percentage,
-        };
-      }
-      return inst;
-    });
+  // Open modal to add a new installment stage
+  const handleOpenAddStage = () => {
+    setEditingStageId(null);
+    setStageNameInput('');
+    setStageAmountInput(String(Math.max(0, remainingBalance)));
+    setStageDueDateInput('');
+    setStageModalOpen(true);
+  };
+
+  // Open modal to edit existing installment stage
+  const handleOpenEditStage = (inst: PaymentInstallment) => {
+    setEditingStageId(inst.id);
+    setStageNameInput(inst.name);
+    setStageAmountInput(String(inst.amount));
+    setStageDueDateInput(inst.dueDate || '');
+    setStageModalOpen(true);
+  };
+
+  // Save new or edited installment stage
+  const handleSaveStage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stageNameInput.trim()) return;
+    const numericAmount = parseFloat(stageAmountInput) || 0;
+    const calculatedPercentage = workPrice > 0 ? Math.round((numericAmount / workPrice) * 100) : 0;
+
+    let updated: PaymentInstallment[];
+    if (editingStageId) {
+      updated = installments.map((inst) =>
+        inst.id === editingStageId
+          ? {
+              ...inst,
+              name: stageNameInput.trim(),
+              amount: numericAmount,
+              percentage: calculatedPercentage,
+              dueDate: stageDueDateInput.trim() || undefined,
+            }
+          : inst
+      );
+    } else {
+      const newInst: PaymentInstallment = {
+        id: `inst-${Date.now()}`,
+        name: stageNameInput.trim(),
+        amount: numericAmount,
+        percentage: calculatedPercentage,
+        dueDate: stageDueDateInput.trim() || 'Custom Timing',
+        status: 'pending',
+      };
+      updated = [...installments, newInst];
+    }
 
     setInstallments(updated);
-    setEditingInstallmentId(null);
+    setStageModalOpen(false);
     setSaving(true);
     try {
       await onUpdate(updated);
-      toast.success('Amount updated');
+      toast.success(editingStageId ? 'Installment updated' : 'Installment added');
     } catch {
-      toast.error('Failed to save amount');
+      toast.error('Failed to save installment schedule');
     } finally {
       setSaving(false);
     }
   };
 
+  // Delete an installment stage
+  const handleDeleteStage = async (id: string) => {
+    const updated = installments.filter((inst) => inst.id !== id);
+    setInstallments(updated);
+    setSaving(true);
+    try {
+      await onUpdate(updated);
+      toast.success('Installment removed');
+    } catch {
+      toast.error('Failed to remove installment');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Reset to default 3-tier schedule
+  const handleResetSchedule = async () => {
+    const defaults = createDefaultInstallments(workPrice, client.advancePaid || 0);
+    setInstallments(defaults);
+    setSaving(true);
+    try {
+      await onUpdate(defaults);
+      toast.success('Reset to standard 3-stage schedule');
+    } catch {
+      toast.error('Failed to reset schedule');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Send WhatsApp Receipt
   const handleSendReceipt = (inst: PaymentInstallment) => {
     if (!client.phone) {
       toast.error('No phone number saved for this client.');
@@ -164,250 +247,248 @@ export function PaymentInstallmentsCard({
 
     const message = formatPaymentReceiptWhatsAppMessage({
       name: client.name,
+      stageName: inst.name,
       amountPaid: inst.paidAmount || inst.amount,
       paymentMethod: inst.paymentMethod || 'UPI',
       remainingBalance,
-      stageName: inst.name,
       portalUrl,
     });
 
     openWhatsApp(client.phone, client.name, message);
   };
 
-  const handleSendReminder = (inst: PaymentInstallment) => {
-    if (!client.phone) {
-      toast.error('No phone number saved for this client.');
-      return;
-    }
-    const portalUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}/portal/${client._id}`
-        : undefined;
-
-    const msg = `Hi ${client.name || 'there'}! 👋 Gentle reminder from *Reelman Production* regarding your upcoming installment payment of *₹${inst.amount.toLocaleString(
-      'en-IN'
-    )}* for *${inst.name}* (Due: ${inst.dueDate || 'On Shoot Day'}).\n\nYou can view your booking details & invoice here:\n${portalUrl}`;
-
-    openWhatsApp(client.phone, client.name, msg);
-  };
-
   return (
     <div className="space-y-4">
-      {/* Top Banner: Financial Summary & Collection Progress */}
-      <div className="bg-white dark:bg-[#14171d] p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs space-y-4">
+      {/* Top Banner: Financial Summary & Schedule Controls */}
+      <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs space-y-4 border-none">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-[#2C8567] dark:text-emerald-300">
+              <span className="p-1.5 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
                 <IndianRupee className="w-4 h-4" />
               </span>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
                 Payment Installment Schedule
               </h3>
             </div>
-            <p className="text-xs text-gray-500 dark:text-neutral-400 mt-0.5">
-              Structured 3-tier milestone schedule: Advance, Event Day, and Final Delivery.
+            <p className="text-xs text-gray-500 mt-0.5">
+              Structured milestone installments with receipts and collection tracking.
             </p>
           </div>
 
-          {/* Quick Stats Pill (Responsive 2-col on mobile) */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 text-xs font-semibold w-full sm:w-auto">
-            <span className="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-center sm:text-left">
-              Collected: <strong className="font-mono text-sm block sm:inline">₹{totalCollected.toLocaleString('en-IN')}</strong>
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold">
+              Collected: <strong className="font-mono text-sm ml-1">₹{totalCollected.toLocaleString('en-IN')}</strong>
             </span>
-            <span className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-center sm:text-left">
-              Balance: <strong className="font-mono text-sm block sm:inline">₹{remainingBalance.toLocaleString('en-IN')}</strong>
+            <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 text-xs font-semibold">
+              Balance: <strong className="font-mono text-sm ml-1">₹{remainingBalance.toLocaleString('en-IN')}</strong>
             </span>
+
+            {!readOnly && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleOpenAddStage}
+                  className="h-8 text-xs font-semibold bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  <span>Add Stage</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setActiveInvoiceInstallment(null);
+                    setInvoiceModalOpen(true);
+                  }}
+                  className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-xl cursor-pointer"
+                >
+                  <Receipt className="w-3.5 h-3.5" />
+                  <span>Invoice</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetSchedule}
+                  className="h-8 px-2.5 text-xs text-gray-500 hover:text-gray-800 rounded-xl border-gray-200 cursor-pointer"
+                  title="Reset to standard 3-tier milestone split"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs text-gray-600 dark:text-neutral-400 font-medium">
-            <span>Payment Progress ({percentCollected}%)</span>
-            <span className="font-mono font-bold text-gray-900 dark:text-white">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs text-gray-600 font-medium">
+            <span>Payment Collected ({percentCollected}%)</span>
+            <span className="font-mono font-bold text-gray-900">
               ₹{totalCollected.toLocaleString('en-IN')} / ₹{workPrice.toLocaleString('en-IN')}
             </span>
           </div>
-          <div className="w-full bg-gray-100 dark:bg-neutral-800 rounded-full h-2.5 overflow-hidden border border-gray-200/60 dark:border-neutral-700">
+          <div className="w-full bg-gray-100 dark:bg-neutral-800 rounded-full h-2.5 overflow-hidden">
             <div
-              className={`h-2.5 rounded-full transition-all duration-500 ${
-                percentCollected === 100
-                  ? 'bg-emerald-600'
-                  : percentCollected > 50
-                  ? 'bg-[#2C8567]'
-                  : 'bg-amber-500'
-              }`}
+              className="h-2.5 rounded-full transition-all duration-500 bg-[#111827]"
               style={{ width: `${percentCollected}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* 3 Milestone Installment Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      {/* Milestone Installment Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {installments.map((inst, index) => {
           const isPaid = inst.status === 'paid';
-          const isEditing = editingInstallmentId === inst.id;
 
           return (
             <div
               key={inst.id}
-              className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
+              className={`p-5 rounded-2xl flex flex-col justify-between transition-all shadow-xs border-none ${
                 isPaid
-                  ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60 shadow-2xs'
-                  : 'bg-white dark:bg-[#14171d] border-gray-100 dark:border-neutral-800 hover:border-gray-200 dark:hover:border-neutral-700 shadow-xs'
+                  ? 'bg-emerald-50/50 dark:bg-emerald-950/20 ring-1 ring-emerald-200 dark:ring-emerald-900/50'
+                  : 'bg-white dark:bg-[#14171d]'
               }`}
             >
               <div className="space-y-3">
                 {/* Header: Stage badge & Status Flag */}
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                     Stage {index + 1}
                   </span>
-                  <span
-                    className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                      isPaid
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-amber-100 text-amber-900 border-amber-300'
-                    }`}
-                  >
-                    {isPaid ? (
-                      <>
-                        <CheckCircle2 className="w-3 h-3 text-[#2C8567]" />
-                        <span>Paid ✅</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="w-3 h-3 text-amber-600" />
-                        <span>Due ⏳</span>
-                      </>
-                    )}
-                  </span>
-                </div>
-
-                {/* Title & Trigger Due */}
-                <div>
-                  <h4 className="font-bold text-gray-900 text-sm">{inst.name}</h4>
-                  <p className="text-xs text-gray-500 mt-0.5">{inst.dueDate}</p>
-                </div>
-
-                {/* Amount display or editing */}
-                {isEditing ? (
-                  <div className="flex items-center gap-1.5 pt-1">
-                    <Input
-                      type="number"
-                      value={editAmountVal}
-                      onChange={(e) => setEditAmountVal(e.target.value)}
-                      className="h-8 text-sm font-bold font-mono"
-                    />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-8 w-8 text-green-600"
-                      onClick={() => handleSaveCustomAmount(inst.id)}
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                        isPaid
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
                     >
-                      <Check className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-8 w-8 text-gray-400"
-                      onClick={() => setEditingInstallmentId(null)}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-baseline justify-between pt-1">
-                    <div>
-                      <p className="text-2xl font-bold font-mono text-gray-900 dark:text-white">
-                        ₹{inst.amount.toLocaleString('en-IN')}
-                      </p>
-                      {isPaid && inst.paidAmount && inst.paidAmount !== inst.amount && (
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
-                          Paid: ₹{inst.paidAmount.toLocaleString('en-IN')}
-                        </p>
+                      {isPaid ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                          <span>Paid ✅</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3 h-3 text-amber-600" />
+                          <span>Due ⏳</span>
+                        </>
                       )}
-                    </div>
+                    </span>
 
-                    {!readOnly && !isPaid && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingInstallmentId(inst.id);
-                          setEditAmountVal(String(inst.amount));
-                        }}
-                        className="text-gray-400 dark:text-neutral-500 hover:text-gray-700 dark:hover:text-neutral-300 p-1"
-                        title="Edit Amount"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                    {!readOnly && (
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditStage(inst)}
+                          className="p-1 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                          title="Edit stage details"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        {installments.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteStage(inst.id)}
+                            className="p-1 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                            title="Delete stage"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
+                </div>
 
-                {/* Paid Details if Paid */}
-                {isPaid && (
-                  <div className="text-[11px] text-gray-600 dark:text-neutral-300 bg-emerald-100/40 dark:bg-emerald-950/40 p-2 rounded-lg border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-between">
-                    <span>Mode: <strong className="uppercase">{inst.paymentMethod || 'UPI'}</strong></span>
-                    {inst.paidAt && (
-                      <span className="text-gray-500 dark:text-neutral-400">
-                        {new Date(inst.paidAt).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
-                      </span>
-                    )}
-                  </div>
-                )}
+                {/* Title & Timing */}
+                <div>
+                  <h4 className="font-extrabold text-gray-900 dark:text-white text-sm">{inst.name}</h4>
+                  <p className="text-xs text-gray-400 mt-0.5">{inst.dueDate || 'Milestone timing'}</p>
+                </div>
+
+                {/* Amount Display */}
+                <div className="pt-1">
+                  <p className="text-2xl font-black font-mono text-gray-900 dark:text-white">
+                    ₹{inst.amount.toLocaleString('en-IN')}
+                  </p>
+                  {isPaid && inst.paidAmount && (
+                    <p className="text-xs text-emerald-700 font-semibold mt-0.5">
+                      Received: ₹{inst.paidAmount.toLocaleString('en-IN')}
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Actions row: Mark Paid & Send Receipt (Reminder button removed as requested) */}
               {!readOnly && (
                 <div className="pt-4 border-t border-gray-100 dark:border-neutral-800 mt-4 flex items-center justify-between gap-2">
                   {isPaid ? (
                     <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleTogglePending(inst.id)}
-                        className="h-7 text-xs text-gray-500 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white"
-                      >
-                        Undo
-                      </Button>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleTogglePending(inst.id)}
+                          className="h-8 text-xs text-gray-500 hover:text-gray-800 rounded-xl cursor-pointer"
+                        >
+                          Undo
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setActiveInvoiceInstallment(inst);
+                            setInvoiceModalOpen(true);
+                          }}
+                          className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-xl cursor-pointer"
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                          <span>Receipt</span>
+                        </Button>
+                      </div>
                       <Button
                         type="button"
                         size="sm"
                         onClick={() => handleSendReceipt(inst)}
-                        className="h-7 text-xs bg-[#2C8567] hover:bg-[#236d54] text-white gap-1 px-2.5"
+                        className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white gap-1 px-3 rounded-xl font-semibold shadow-xs cursor-pointer"
                       >
-                        <Receipt className="w-3 h-3" />
-                        <span>Send Receipt</span>
+                        <Receipt className="w-3.5 h-3.5" />
+                        <span>Send WhatsApp</span>
                       </Button>
                     </>
                   ) : (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleSendReminder(inst)}
-                        className="h-7 text-xs text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white gap-1"
-                      >
-                        <MessageCircle className="w-3 h-3 text-[#2C8567]" />
-                        <span>Reminder</span>
-                      </Button>
+                    <div className="flex items-center gap-1.5 w-full">
                       <Button
                         type="button"
                         size="sm"
                         onClick={() => handleOpenMarkPaid(inst)}
-                        className="h-7 text-xs bg-gray-900 dark:bg-neutral-800 hover:bg-black dark:hover:bg-neutral-700 text-white px-3 font-semibold"
+                        className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white px-3 font-semibold rounded-xl flex-1 justify-center shadow-xs cursor-pointer"
                       >
                         Mark Paid ✅
                       </Button>
-                    </>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setActiveInvoiceInstallment(inst);
+                          setInvoiceModalOpen(true);
+                        }}
+                        className="h-8 text-xs font-semibold gap-1 text-gray-700 dark:text-neutral-300 border-gray-200 dark:border-neutral-700 hover:bg-gray-100 rounded-xl cursor-pointer shrink-0"
+                        title="Generate Quotation / Invoice"
+                      >
+                        <Receipt className="w-3.5 h-3.5" />
+                        <span>Invoice</span>
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
@@ -416,9 +497,9 @@ export function PaymentInstallmentsCard({
         })}
       </div>
 
-      {/* Mark as Paid Dialog */}
+      {/* Record Payment Modal */}
       <Dialog open={!!markingPaidId} onOpenChange={(open) => !open && setMarkingPaidId(null)}>
-        <DialogContent className="!w-[calc(100%-1.5rem)] sm:!w-full !max-w-md rounded-2xl p-5">
+        <DialogContent className="max-w-md rounded-2xl font-sans p-5">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-gray-900">
               Record Payment Received
@@ -434,7 +515,7 @@ export function PaymentInstallmentsCard({
                 type="number"
                 value={paidAmountInput}
                 onChange={(e) => setPaidAmountInput(e.target.value)}
-                className="mt-1 font-mono text-base font-bold"
+                className="mt-1 font-mono text-base font-bold rounded-xl h-9"
               />
             </div>
 
@@ -448,9 +529,9 @@ export function PaymentInstallmentsCard({
                     key={method}
                     type="button"
                     onClick={() => setPaymentMethod(method)}
-                    className={`py-2 px-1 rounded-xl text-xs font-semibold uppercase border transition-all text-center ${
+                    className={`py-2 px-1 rounded-xl text-xs font-semibold uppercase border transition-all text-center cursor-pointer ${
                       paymentMethod === method
-                        ? 'bg-[#2C8567] text-white border-[#2C8567] shadow-xs'
+                        ? 'bg-[#111827] text-white border-[#111827] shadow-xs'
                         : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
                     }`}
                   >
@@ -461,13 +542,13 @@ export function PaymentInstallmentsCard({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <DialogFooter className="pt-2 gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setMarkingPaidId(null)}
-              className="text-xs"
+              className="text-xs rounded-xl"
             >
               Cancel
             </Button>
@@ -476,13 +557,87 @@ export function PaymentInstallmentsCard({
               size="sm"
               onClick={handleConfirmMarkPaid}
               disabled={saving}
-              className="text-xs bg-[#2C8567] hover:bg-[#236d54] text-white font-semibold"
+              className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
             >
               Confirm Received ✅
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Add / Edit Installment Stage Modal */}
+      <Dialog open={stageModalOpen} onOpenChange={setStageModalOpen}>
+        <DialogContent className="max-w-md rounded-2xl font-sans p-5">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-gray-900">
+              {editingStageId ? 'Edit Installment Stage' : 'Add Installment Stage'}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveStage} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-700">Stage Name</label>
+              <Input
+                value={stageNameInput}
+                onChange={(e) => setStageNameInput(e.target.value)}
+                placeholder="e.g. Advance Booking, Shoot Day, Final Delivery"
+                className="h-9 text-xs rounded-xl"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-700">Amount (₹)</label>
+              <Input
+                type="number"
+                value={stageAmountInput}
+                onChange={(e) => setStageAmountInput(e.target.value)}
+                placeholder="0"
+                className="h-9 text-xs font-mono font-bold rounded-xl"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-700">Due Timing / Description</label>
+              <Input
+                value={stageDueDateInput}
+                onChange={(e) => setStageDueDateInput(e.target.value)}
+                placeholder="e.g. Paid at time of booking confirmation"
+                className="h-9 text-xs rounded-xl"
+              />
+            </div>
+
+            <DialogFooter className="pt-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStageModalOpen(false)}
+                className="text-xs rounded-xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={saving}
+                className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+              >
+                {editingStageId ? 'Save Changes' : 'Add Stage'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Official Tax Invoice & Payment Receipt Modal */}
+      <InvoiceModal
+        open={invoiceModalOpen}
+        onOpenChange={setInvoiceModalOpen}
+        client={client}
+        installment={activeInvoiceInstallment}
+      />
     </div>
   );
 }

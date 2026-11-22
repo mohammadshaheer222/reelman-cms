@@ -19,13 +19,13 @@ export default function RootError({
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-[#f8f9fa] dark:bg-[#0c0e12]">
       <div className="max-w-md w-full bg-white dark:bg-[#14171d] rounded-3xl border border-gray-100 dark:border-neutral-800 p-8 shadow-[0_8px_32px_rgba(0,0,0,0.06)] text-center space-y-6">
-        <div className="w-16 h-16 rounded-2xl bg-red-50 dark:bg-red-950/40 text-[#dc2626] flex items-center justify-center mx-auto border border-red-100 dark:border-red-900/50 shadow-inner">
+        <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center mx-auto border border-red-100 dark:border-red-900/50 shadow-inner">
           <AlertCircle className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
           <h1 className="text-2xl font-black text-[#141414] dark:text-white tracking-tight">
-            Application Error<span className="text-[#dc2626]">.</span>
+            Application Error<span className="text-[#111827]">.</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-normal leading-relaxed">
             The studio application encountered an unexpected runtime state. Please try recovering below.
@@ -42,7 +42,7 @@ export default function RootError({
             onClick={() => reset()}
             className="w-full sm:w-auto bg-[#141414] hover:bg-black text-white rounded-xl px-5 py-2.5 text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#dc2626]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#111827]" />
             <span>Try Again</span>
           </Button>
 

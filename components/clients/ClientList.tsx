@@ -52,6 +52,10 @@ interface ClientListProps {
   onAddClientForStatus?: (statusId: string) => void;
   onClientUpdated?: (updated: Client) => void;
   onOpenCallIntake?: (statusId?: string) => void;
+  sort?: string;
+  search?: string;
+  paymentStatus?: string;
+  district?: string;
 }
 
 export function ClientList({
@@ -67,6 +71,10 @@ export function ClientList({
   onAddClientForStatus,
   onClientUpdated,
   onOpenCallIntake,
+  sort,
+  search,
+  paymentStatus,
+  district,
 }: ClientListProps) {
   const [internalViewMode, setInternalViewMode] = useState<ViewMode>('kanban');
   const viewMode = controlledViewMode ?? internalViewMode;
@@ -147,85 +155,73 @@ export function ClientList({
   return (
     <>
       <div className="space-y-4">
-        {/* Top bar with count & view switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm text-gray-500 font-medium">
-            Showing <span className="font-semibold text-gray-900">{total > 0 ? total : clients.length}</span> clients
-          </p>
+        {/* Optional top bar if not controlled */}
+        {!controlledViewMode && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-gray-500 font-medium">
+              Showing <span className="font-semibold text-gray-900 dark:text-white">{total > 0 ? total : clients.length}</span> leads
+            </p>
 
-          {/* View mode switcher */}
-          <div className="flex items-center bg-gray-100/90 dark:bg-neutral-900/90 p-1 rounded-2xl border border-gray-200/60 dark:border-neutral-800 self-start sm:self-auto overflow-x-auto max-w-full modal-scroll">
-            <button
-              type="button"
-              onClick={() => setViewMode('kanban')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'kanban'
-                  ? 'bg-white dark:bg-[#1a1e27] text-[#141414] dark:text-white shadow-xs'
-                  : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
-              title="Board View"
-            >
-              <Kanban className="w-3.5 h-3.5 text-[#dc2626]" />
-              <span>Board</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('calendar')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'calendar'
-                  ? 'bg-white dark:bg-[#1a1e27] text-[#141414] dark:text-white shadow-xs'
-                  : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
-              title="Shoot Calendar & Conflict Detector"
-            >
-              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Calendar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-[#1a1e27] text-[#141414] dark:text-white shadow-xs'
-                  : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
-              title="Cards View"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Cards</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'table'
-                  ? 'bg-white dark:bg-[#1a1e27] text-[#141414] dark:text-white shadow-xs'
-                  : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
-              title="List View"
-            >
-              <List className="w-3.5 h-3.5" />
-              <span>List</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setViewMode('map')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                viewMode === 'map'
-                  ? 'bg-white dark:bg-[#1a1e27] text-[#141414] dark:text-white shadow-xs'
-                  : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
-              title="Client Geo Tracking Map (Default: Kerala Map)"
-            >
-              <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Map</span>
-            </button>
+            {/* View mode switcher: Text only in exact order: board, cards, list, calendar, map */}
+            <div className="flex items-center bg-gray-100/90 dark:bg-neutral-900/90 p-1 rounded-xl border border-gray-200/60 dark:border-neutral-800 self-start sm:self-auto overflow-x-auto max-w-full">
+              <button
+                type="button"
+                onClick={() => setViewMode('kanban')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === 'kanban'
+                    ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
+                    : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Board
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
+                    : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Cards
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
+                    : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                List
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('calendar')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === 'calendar'
+                    ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
+                    : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Calendar
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('map')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === 'map'
+                    ? 'bg-white dark:bg-[#1a1e27] text-[#111827] shadow-xs'
+                    : 'text-gray-500 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
+                }`}
+              >
+                Map
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* View Content */}
         {viewMode === 'map' ? (
@@ -245,10 +241,14 @@ export function ClientList({
             onClientUpdated={handleUpdated}
             onAddClientForStatus={onAddClientForStatus}
             onOpenCallIntake={onOpenCallIntake}
+            sort={sort}
+            search={search}
+            paymentStatus={paymentStatus}
+            district={district}
           />
         ) : viewMode === 'grid' ? (
-          /* Grid View */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          /* Grid View - 4 columns matching screenshot */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {clients.map((client) => (
               <ClientCard
                 key={client._id}
@@ -269,7 +269,7 @@ export function ClientList({
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Phone</TableHead>
                   <TableHead className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#dc2626]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#111827]" />
                       Event Date
                     </div>
                   </TableHead>
@@ -298,7 +298,7 @@ export function ClientList({
                         <button
                           type="button"
                           onClick={(e) => openEdit(e, c, 'name')}
-                          className="text-left w-full font-bold text-[#141414] hover:text-[#dc2626] transition-colors truncate block"
+                          className="text-left w-full font-bold text-[#141414] hover:text-[#111827] transition-colors truncate block"
                           title="Click to edit name"
                         >
                           {c.name || <span className="text-gray-400 italic font-normal">+ Add name</span>}
@@ -316,7 +316,7 @@ export function ClientList({
                           <button
                             type="button"
                             onClick={(e) => openEdit(e, c, 'phone')}
-                            className="text-xs text-gray-700 font-mono hover:text-[#dc2626] transition-colors whitespace-nowrap"
+                            className="text-xs text-gray-700 font-mono hover:text-[#111827] transition-colors whitespace-nowrap"
                             title="Click to edit phone"
                           >
                             {c.phone || <span className="text-gray-400 italic">+ Add phone</span>}
@@ -356,7 +356,7 @@ export function ClientList({
                           {c.date ? (
                             <div>
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-800 font-semibold text-xs border border-gray-200/60 hover:bg-gray-200/60 transition-colors whitespace-nowrap">
-                                <Calendar className="w-3 h-3 text-[#dc2626] shrink-0" />
+                                <Calendar className="w-3 h-3 text-[#111827] shrink-0" />
                                 {formatDate(c.date)}
                               </span>
                               {c.dates && c.dates.length > 1 && (
@@ -371,7 +371,7 @@ export function ClientList({
                               )}
                             </div>
                           ) : (
-                            <span className="text-xs text-gray-400 italic hover:text-[#dc2626] transition-colors">
+                            <span className="text-xs text-gray-400 italic hover:text-[#111827] transition-colors">
                               + Set date
                             </span>
                           )}
@@ -405,7 +405,7 @@ export function ClientList({
                           className="text-left group/price"
                           title="Click to edit work price & payment"
                         >
-                          <div className="flex items-center gap-1 font-bold text-[#141414] group-hover/price:text-[#dc2626] font-mono text-xs">
+                          <div className="flex items-center gap-1 font-bold text-[#141414] group-hover/price:text-[#111827] font-mono text-xs">
                             <IndianRupee className="w-3 h-3 text-[#141414]" />
                             <span>
                               {c.workPrice ? c.workPrice.toLocaleString('en-IN') : <span className="text-gray-400 italic font-normal">+ Set Price</span>}
@@ -472,7 +472,7 @@ export function ClientList({
                           </button>
                           <Link
                             href={`/clients/${c._id}`}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-gray-400 hover:text-[#dc2626] hover:bg-gray-100 transition-colors"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-xl text-gray-400 hover:text-[#111827] hover:bg-gray-100 transition-colors"
                             title="View client"
                           >
                             <ArrowRight className="w-4 h-4" />

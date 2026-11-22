@@ -3,7 +3,7 @@ import Status, { IStatus } from '@/models/Status';
 export const DEFAULT_STATUSES = [
   {
     name: 'New',
-    color: '#6366f1',
+    color: '#F97316',
     order: 1,
     isDefault: true,
     isActive: true,
@@ -11,31 +11,31 @@ export const DEFAULT_STATUSES = [
       'Hello {name}! 👋 Thank you for reaching out to *Reelman Production*. We specialize in premium wedding films & photography. We would love to learn more about your vision for {date}. When is a good time to connect?',
   },
   {
-    name: 'Active',
-    color: '#22c55e',
+    name: 'Open',
+    color: '#3B82F6',
     order: 2,
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}! 👋 Following up from *Reelman Production* regarding our discussions for your shoot on {date}. Please let us know if you have any questions or package customization requests!',
+      'Hello {name}! 👋 Following up regarding your inquiry for {date}. Please let us know if you have any questions or package customization requests!',
   },
   {
-    name: 'Pending',
-    color: '#f59e0b',
+    name: 'In Progress',
+    color: '#EAB308',
     order: 3,
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hi {name}! 👋 We are currently holding your date ({date}) in our production schedule at *Reelman Production*. Would you like to confirm the booking so we can lock in our team?',
+      'Hi {name}! 👋 We are currently processing your project requirements for {date}. We will update you shortly!',
   },
   {
-    name: 'Follow-up',
-    color: '#8b5cf6',
+    name: 'Open deal',
+    color: '#06B6D4',
     order: 4,
     isDefault: true,
     isActive: true,
     whatsappMessage:
-      'Hello {name}! 👋 Just checking in from *Reelman Production*. We would love to capture your special moments on {date}. Let us know how you would like to proceed!',
+      'Hello {name}! 🎉 We have a customized proposal ready for your shoot on {date}. Let us know when you would like to review!',
   },
   {
     name: 'Confirmed',

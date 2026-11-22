@@ -9,6 +9,8 @@ interface UseClientsOptions {
   page?: number;
   limit?: number;
   archived?: boolean;
+  paymentStatus?: string;
+  district?: string;
 }
 
 export function useClients(options: UseClientsOptions = {}) {
@@ -29,6 +31,8 @@ export function useClients(options: UseClientsOptions = {}) {
       if (options.status) params.set('status', options.status);
       if (options.sort) params.set('sort', options.sort);
       if (options.archived) params.set('archived', 'true');
+      if (options.paymentStatus && options.paymentStatus !== 'all') params.set('paymentStatus', options.paymentStatus);
+      if (options.district && options.district !== 'all') params.set('district', options.district);
       params.set('page', String(options.page || 1));
       params.set('limit', String(options.limit || 20));
 
@@ -55,7 +59,16 @@ export function useClients(options: UseClientsOptions = {}) {
     } finally {
       setLoading(false);
     }
-  }, [options.search, options.status, options.sort, options.page, options.limit, options.archived]);
+  }, [
+    options.search,
+    options.status,
+    options.sort,
+    options.page,
+    options.limit,
+    options.archived,
+    options.paymentStatus,
+    options.district,
+  ]);
 
   useEffect(() => {
     fetchClients();

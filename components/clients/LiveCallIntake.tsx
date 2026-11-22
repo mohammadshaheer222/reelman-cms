@@ -194,7 +194,7 @@ export function LiveCallIntake({
           Client <b>{newClient.name || 'New Client'}</b> added to CRM!
         </span>,
         {
-          icon: <CheckCircle2 className="w-4 h-4 text-[#2C8567]" />,
+          icon: <CheckCircle2 className="w-4 h-4 text-[#111827]" />,
         }
       );
 
@@ -236,15 +236,15 @@ export function LiveCallIntake({
       onKeyDown={handleKeyDown}
       className={`transition-all duration-300 ${
         isInlineDock
-          ? 'w-full bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/60 rounded-2xl border-2 border-[#2C8567]/30 shadow-md p-4 sm:p-5'
+          ? 'w-full bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/60 rounded-2xl border-2 border-[#111827]/30 shadow-md p-4 sm:p-5'
           : 'bg-white rounded-2xl border border-gray-200 shadow-2xl p-5 max-w-2xl w-full mx-auto'
       }`}
     >
       {/* Top Header */}
       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#141414] text-white flex items-center justify-center shadow-xs">
-            <PhoneCall className="w-4 h-4 text-[#dc2626] animate-pulse" />
+          <div className="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/40 border border-gray-200/80 dark:border-neutral-700/80 text-[#111827] flex items-center justify-center shadow-xs">
+            <PhoneCall className="w-4 h-4 text-[#111827] animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -297,7 +297,7 @@ export function LiveCallIntake({
             size="sm"
             variant="outline"
             onClick={() => setIsMinimized(false)}
-            className="h-7 text-xs gap-1 text-[#2C8567]"
+            className="h-7 text-xs gap-1 text-[#111827]"
           >
             <Maximize2 className="w-3 h-3" /> Expand
           </Button>
@@ -317,7 +317,7 @@ export function LiveCallIntake({
                 placeholder="e.g. Rahul & Priya"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-9.5 text-sm font-medium bg-white border-gray-200 focus-visible:ring-[#2C8567]"
+                className="h-9.5 text-sm font-medium bg-white border-gray-200 focus-visible:ring-[#111827]"
               />
             </div>
 
@@ -331,7 +331,7 @@ export function LiveCallIntake({
                 placeholder="98765 43210"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className={`h-9.5 text-sm font-mono bg-white border-gray-200 focus-visible:ring-[#2C8567] ${
+                className={`h-9.5 text-sm font-mono bg-white border-gray-200 focus-visible:ring-[#111827] ${
                   duplicateClient ? 'border-amber-400 bg-amber-50/30' : ''
                 }`}
               />
@@ -343,7 +343,7 @@ export function LiveCallIntake({
               <select
                 value={statusId}
                 onChange={(e) => setStatusId(e.target.value)}
-                className="w-full h-9.5 px-3 py-1.5 text-sm rounded-lg border border-gray-200 bg-white font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#2C8567]"
+                className="w-full h-9.5 px-3 py-1.5 text-sm rounded-lg border border-gray-200 bg-white font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#111827]"
               >
                 {statuses.map((s) => (
                   <option key={s._id} value={s._id}>
@@ -390,7 +390,7 @@ export function LiveCallIntake({
                     onClick={() => setEventType(isSelected ? '' : chip.value)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                       isSelected
-                        ? 'bg-[#2C8567] text-white shadow-xs font-semibold scale-102 ring-1 ring-[#2C8567]'
+                        ? 'bg-[#111827] text-white shadow-xs font-semibold scale-102 ring-1 ring-[#111827]'
                         : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'
                     }`}
                   >
@@ -429,7 +429,7 @@ export function LiveCallIntake({
                 }`}
               />
               {date && (
-                <p className="text-[11px] text-[#2C8567] font-medium">{formatDate(date)}</p>
+                <p className="text-[11px] text-[#111827] font-medium">{formatDate(date)}</p>
               )}
             </div>
 
@@ -440,7 +440,7 @@ export function LiveCallIntake({
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full h-9 text-xs bg-white rounded-xl border border-gray-200 px-2.5 text-gray-800 focus:outline-hidden focus:border-[#2C8567] transition-colors"
+                  className="w-full h-9 text-xs bg-white rounded-xl border border-gray-200 px-2.5 text-gray-800 focus:outline-hidden focus:border-[#111827] transition-colors"
                 >
                   <option value="">Select District...</option>
                   <optgroup label="🌴 Kerala Districts">
@@ -495,7 +495,7 @@ export function LiveCallIntake({
                     key={b}
                     type="button"
                     onClick={() => setBudget(b)}
-                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 hover:bg-[#2C8567]/10 hover:text-[#2C8567] text-gray-600 transition-colors"
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 hover:bg-[#111827]/10 hover:text-[#111827] text-gray-600 transition-colors"
                   >
                     {b}
                   </button>
@@ -530,7 +530,7 @@ export function LiveCallIntake({
                   key={phrase}
                   type="button"
                   onClick={() => handleAddPhrase(phrase)}
-                  className="text-[11px] px-2 py-0.5 rounded-full bg-white border border-gray-200 hover:border-[#2C8567] hover:bg-[#2C8567]/5 text-gray-600 hover:text-[#2C8567] transition-all flex items-center gap-1 shadow-2xs"
+                  className="text-[11px] px-2 py-0.5 rounded-full bg-white border border-gray-200 hover:border-[#111827] hover:bg-[#111827]/5 text-gray-600 hover:text-[#111827] transition-all flex items-center gap-1 shadow-2xs"
                 >
                   <Plus className="w-2.5 h-2.5 text-gray-400" />
                   <span>{phrase}</span>
@@ -574,7 +574,7 @@ export function LiveCallIntake({
                 size="sm"
                 onClick={() => handleSave(false)}
                 disabled={submitting}
-                className="flex-1 sm:flex-none text-xs bg-[#141414] hover:bg-black text-white gap-1.5 h-9 shadow-xs rounded-xl font-semibold"
+                className="flex-1 sm:flex-none text-xs bg-[#111827] hover:bg-[#1f2937] text-white gap-1.5 h-9 shadow-xs rounded-xl font-semibold cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{submitting ? 'Saving Lead…' : 'Save Client'}</span>

@@ -4,9 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Camera } from 'lucide-react';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
-import MobileNav from '@/components/layout/MobileNav';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
-import { AiAssistant } from '@/components/ai/AiAssistant';
 
 function DashboardContent({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -28,7 +26,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       '/calendar',
       '/notepad',
       '/packages',
-      '/studio-ai',
       '/activity',
       '/team',
       '/settings',
@@ -53,12 +50,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#fafbfc] dark:bg-[#0c0d0e]">
         <div className="flex flex-col items-center gap-3">
-          <img
-            src="/logo.png"
-            alt="Reelman Flow Logo"
-            className="w-12 h-12 rounded-2xl object-cover shadow-md border border-gray-100 dark:border-neutral-800 animate-pulse"
-          />
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-neutral-500">Loading Reelman Flow...</p>
+          <div className="w-8 h-8 rounded-full border-2 border-[#111827] border-t-transparent animate-spin" />
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-neutral-500">Loading Flow...</p>
         </div>
       </div>
     );
@@ -73,11 +66,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#fafbfc] dark:bg-[#0c0d0e]">
         <div className="flex flex-col items-center gap-3">
-          <img
-            src="/logo.png"
-            alt="Reelman Flow Logo"
-            className="w-12 h-12 rounded-2xl object-cover shadow-md border border-gray-100 dark:border-neutral-800 animate-pulse"
-          />
+          <div className="w-8 h-8 rounded-full border-2 border-[#111827] border-t-transparent animate-spin" />
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-neutral-500">Redirecting to permitted section...</p>
         </div>
       </div>
@@ -85,7 +74,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#fafbfc] dark:bg-[#0c0d0e] text-[#141414] dark:text-[#f3f4f6]">
+    <div className="flex h-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#0c0d0e] text-gray-900 dark:text-[#f3f4f6]">
       {/* Sidebar (Desktop and Mobile Drawer) */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -93,17 +82,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Header onOpenMobileNav={() => setSidebarOpen(true)} />
 
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 pb-20 lg:pb-8">
+        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 pb-8 bg-[#F8FAFC] dark:bg-[#0c0d0e]">
           <div className="max-w-7xl mx-auto space-y-6">
             {children}
           </div>
         </main>
-
-        {/* Mobile bottom nav */}
-        <MobileNav />
-
-        {/* Studio AI Floating Copilot & Drawer */}
-        <AiAssistant />
       </div>
     </div>
   );

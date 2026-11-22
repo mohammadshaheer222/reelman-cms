@@ -13,6 +13,8 @@ import { z } from 'zod';
 const createClientSchema = z.object({
   name: z.string().optional(),
   phone: z.string().optional(),
+  email: z.string().optional(),
+  source: z.string().optional(),
   date: z.string().optional(),
   dates: z.array(z.string()).optional(),
   district: z.string().optional(),
@@ -26,6 +28,19 @@ const createClientSchema = z.object({
   paymentStatus: z
     .enum(['unpaid', 'advance-received', 'partially-paid', 'fully-paid'])
     .optional(),
+  crew: z
+    .array(
+      z.object({
+        userId: z.string().optional(),
+        name: z.string(),
+        role: z.string(),
+        phone: z.string().optional(),
+        assignedDate: z.string().optional(),
+        notes: z.string().optional(),
+        payout: z.number().optional(),
+      })
+    )
+    .optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -38,10 +53,22 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20');
     const search = searchParams.get('search') || '';
     const statusId = searchParams.get('status') || '';
+    const paymentStatus = searchParams.get('paymentStatus') || '';
+    const district = searchParams.get('district') || '';
+    const source = searchParams.get('source') || '';
     const sort = searchParams.get('sort') || 'newest';
     const archived = searchParams.get('archived') === 'true';
 
     const query: Record<string, unknown> = { isArchived: archived ? true : { $ne: true } };
+    if (paymentStatus && paymentStatus !== 'all') {
+      query.paymentStatus = paymentStatus;
+    }
+    if (district && district !== 'all') {
+      query.district = district;
+    }
+    if (source && source !== 'all') {
+      query.source = { $regex: source, $options: 'i' };
+    }
     if (statusId && statusId !== 'all') {
       if (statusId.includes(',')) {
         const ids = statusId
@@ -58,6 +85,7 @@ export async function GET(request: NextRequest) {
       query.$or = [
         { name: { $regex: escapedSearch, $options: 'i' } },
         { phone: { $regex: escapedSearch, $options: 'i' } },
+        { email: { $regex: escapedSearch, $options: 'i' } },
         { clientId: { $regex: escapedSearch, $options: 'i' } },
         { district: { $regex: escapedSearch, $options: 'i' } },
         { location: { $regex: escapedSearch, $options: 'i' } },
@@ -135,6 +163,8 @@ export async function POST(request: NextRequest) {
     const {
       name,
       phone,
+      email,
+      source: leadSource,
       date,
       dates,
       district,
@@ -146,6 +176,7 @@ export async function POST(request: NextRequest) {
       workPrice,
       advancePaid,
       paymentStatus,
+      crew,
     } = parsed.data;
 
     let statusDoc = null;
@@ -188,11 +219,14 @@ export async function POST(request: NextRequest) {
       clientId,
       name: name?.trim() || undefined,
       phone: phone?.trim() || undefined,
+      email: email?.trim() || undefined,
+      source: leadSource?.trim() || undefined,
       date: effectiveDates[0] || date?.trim() || undefined,
       dates: effectiveDates,
       district: district?.trim() || undefined,
       location: location?.trim() || undefined,
       requirements: Array.isArray(requirements) ? requirements : [],
+      crew: Array.isArray(crew) ? crew : [],
       packageDetails: packageDetails?.trim() || undefined,
       workPrice: typeof workPrice === 'number' ? workPrice : 0,
       advancePaid: typeof advancePaid === 'number' ? advancePaid : 0,

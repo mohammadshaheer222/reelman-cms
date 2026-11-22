@@ -120,10 +120,17 @@ function EditableSpan({
     );
   }
 
-  const handleDragStart = (clientX: number, clientY: number) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const target = e.currentTarget;
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {}
+
     setIsDragging(true);
-    const startX = clientX;
-    const startY = clientY;
+    const startX = e.clientX;
+    const startY = e.clientY;
     const startOffsetX = currentX;
     const startOffsetY = currentY;
 
@@ -135,7 +142,7 @@ function EditableSpan({
     let latestX = startOffsetX;
     let latestY = startOffsetY;
 
-    const onMouseMove = (moveEvent: MouseEvent) => {
+    const onPointerMove = (moveEvent: PointerEvent) => {
       moveEvent.preventDefault();
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
@@ -144,7 +151,10 @@ function EditableSpan({
       setLiveOffset({ x: latestX, y: latestY });
     };
 
-    const onMouseUp = () => {
+    const onPointerUp = (upEvent: PointerEvent) => {
+      try {
+        target.releasePointerCapture(upEvent.pointerId);
+      } catch {}
       setIsDragging(false);
       setLiveOffset(null);
       bookletCtx?.onDragPosition(id, latestX, latestY);
@@ -152,101 +162,76 @@ function EditableSpan({
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
       }
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    e.stopPropagation();
-    const touch = e.touches[0];
-    if (!touch) return;
-    setIsDragging(true);
-    const startX = touch.clientX;
-    const startY = touch.clientY;
-    const startOffsetX = currentX;
-    const startOffsetY = currentY;
-
-    let latestX = startOffsetX;
-    let latestY = startOffsetY;
-
-    const onTouchMove = (moveEvent: TouchEvent) => {
-      const curTouch = moveEvent.touches[0];
-      if (!curTouch) return;
-      if (moveEvent.cancelable) moveEvent.preventDefault();
-      const deltaX = curTouch.clientX - startX;
-      const deltaY = curTouch.clientY - startY;
-      latestX = Math.round(startOffsetX + deltaX);
-      latestY = Math.round(startOffsetY + deltaY);
-      setLiveOffset({ x: latestX, y: latestY });
-    };
-
-    const onTouchEnd = () => {
-      setIsDragging(false);
-      setLiveOffset(null);
-      bookletCtx?.onDragPosition(id, latestX, latestY);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-    };
-
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
   };
 
   return (
-    <Tag
-      contentEditable
-      suppressContentEditableWarning
-      className={`canva-editable relative transition-[border-color,background-color] duration-150 cursor-text select-text ${
-        isDragging
-          ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/15 rounded shadow-lg'
-          : isSelected
-          ? 'ring-2 ring-[#2C8567] bg-[#2C8567]/10 rounded shadow-xs'
-          : 'hover:ring-1 hover:ring-[#2C8567]/40 hover:bg-[#2C8567]/5'
-      } ${className}`}
-      style={effectiveStyle}
-      title="Click to edit. Drag the move handle to reposition anywhere."
-      onClick={(e: React.MouseEvent) => {
-        e.stopPropagation();
-        onSelect?.();
-      }}
-      onFocus={() => {
-        onSelect?.();
-      }}
-      onBlur={(e: React.FocusEvent<HTMLElement>) => {
-        const text = e.currentTarget.innerText;
-        onChange(text);
-      }}
-      onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
-        if (!multiline && e.key === 'Enter') {
-          e.preventDefault();
-          (e.currentTarget as HTMLElement).blur();
-        }
+    <span
+      className={`relative ${effectiveStyle.display === 'block' ? 'block' : 'inline-block'}`}
+      style={{
+        transform: effectiveStyle.transform,
+        display: effectiveStyle.display,
       }}
     >
-      {value || placeholder}
+      <Tag
+        contentEditable
+        suppressContentEditableWarning
+        className={`canva-editable relative transition-[border-color,background-color] duration-150 cursor-text select-text ${
+          isDragging
+            ? 'ring-2 ring-[#111827] bg-[#111827]/15 rounded shadow-lg'
+            : isSelected
+            ? 'ring-2 ring-[#111827] bg-[#111827]/10 rounded shadow-xs'
+            : 'hover:ring-1 hover:ring-[#111827]/40 hover:bg-[#111827]/5'
+        } ${className}`}
+        style={{
+          ...effectiveStyle,
+          transform: undefined,
+        }}
+        title="Click to edit text"
+        onClick={(e: React.MouseEvent) => {
+          e.stopPropagation();
+          onSelect?.();
+        }}
+        onFocus={() => {
+          onSelect?.();
+        }}
+        onBlur={(e: React.FocusEvent<HTMLElement>) => {
+          const clone = e.currentTarget.cloneNode(true) as HTMLElement;
+          clone.querySelectorAll('.no-print').forEach((n) => n.remove());
+          const text = clone.innerText;
+          onChange(text);
+        }}
+        onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+          if (!multiline && e.key === 'Enter') {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).blur();
+          }
+        }}
+      >
+        {value || placeholder}
+      </Tag>
+
+      {/* Move handle is an external sibling, never inside contentEditable, icon only */}
       {isSelected && !isPrintMode && (
         <span
-          contentEditable={false}
           role="button"
           tabIndex={-1}
-          aria-label="Drag and drop to reposition text"
-          title="Drag and drop to reposition anywhere"
-          onMouseDown={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            handleDragStart(e.clientX, e.clientY);
-          }}
-          onTouchStart={handleTouchStart}
-          className="no-print absolute -bottom-7 left-1/2 -translate-x-1/2 z-30 w-6 h-6 rounded-full bg-white border border-gray-300 shadow-md flex items-center justify-center cursor-move text-gray-700 hover:text-[#2C8567] hover:border-[#2C8567] transition-all active:scale-95 hover:shadow-lg"
+          aria-label="Drag to reposition text"
+          title="Drag to reposition anywhere"
+          onPointerDown={handlePointerDown}
+          className="no-print absolute -top-8 left-1/2 -translate-x-1/2 z-50 w-7 h-7 rounded-full bg-[#111827] hover:bg-[#1f2937] text-white shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing font-sans select-none touch-none hover:scale-110 active:scale-95 transition-all"
         >
           <Move className="w-3.5 h-3.5 pointer-events-none" />
         </span>
       )}
-    </Tag>
+    </span>
   );
 }
 
@@ -1119,9 +1104,9 @@ export function PackageBooklet({
                       },
                     ]);
                   }}
-                  className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10"
+                  className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10"
                 >
-                  <Plus className="w-3 h-3 text-[#2C8567]" /> Add Event
+                  <Plus className="w-3 h-3 text-[#111827]" /> Add Event
                 </button>
               )}
             </div>
@@ -1247,9 +1232,9 @@ export function PackageBooklet({
                       'New Deliverable Item',
                     ]);
                   }}
-                  className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10"
+                  className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10"
                 >
-                  <Plus className="w-3 h-3 text-[#2C8567]" /> Add Item
+                  <Plus className="w-3 h-3 text-[#111827]" /> Add Item
                 </button>
               )}
             </div>
@@ -1481,9 +1466,9 @@ export function PackageBooklet({
                         },
                       ]);
                     }}
-                    className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10 mx-auto"
+                    className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10 mx-auto"
                   >
-                    <Plus className="w-3 h-3 text-[#2C8567]" /> Add Condition
+                    <Plus className="w-3 h-3 text-[#111827]" /> Add Condition
                   </button>
                 )}
               </div>
@@ -1659,9 +1644,9 @@ export function PackageBooklet({
                       },
                     ]);
                   }}
-                  className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10 mx-auto"
+                  className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10 mx-auto"
                 >
-                  <Plus className="w-3 h-3 text-[#2C8567]" /> Add Milestone
+                  <Plus className="w-3 h-3 text-[#111827]" /> Add Milestone
                 </button>
               )}
             </div>
@@ -1804,9 +1789,9 @@ export function PackageBooklet({
                         'New policy or request point.',
                       ]);
                     }}
-                    className="no-print text-[11px] text-[#2C8567] hover:text-[#236d54] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#2C8567]/40 hover:bg-[#2C8567]/10 mx-auto"
+                    className="no-print text-[11px] text-[#111827] hover:text-[#1f2937] font-medium flex items-center gap-1 py-0.5 px-2 rounded border border-dashed border-[#111827]/40 hover:bg-[#111827]/10 mx-auto"
                   >
-                    <Plus className="w-3 h-3 text-[#2C8567]" /> Add Request
+                    <Plus className="w-3 h-3 text-[#111827]" /> Add Request
                   </button>
                 )}
               </div>
@@ -2152,9 +2137,9 @@ export function PackageBooklet({
             <button
               type="button"
               onClick={handleAddPage}
-              className="no-print py-1.5 px-3 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:text-[#2C8567] hover:border-[#2C8567]/50 flex items-center gap-1.5 shadow-2xs transition-all"
+              className="no-print py-1.5 px-3 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-medium text-gray-700 hover:text-[#111827] hover:border-[#111827]/50 flex items-center gap-1.5 shadow-2xs transition-all"
             >
-              <Plus className="w-3.5 h-3.5 text-[#2C8567]" />
+              <Plus className="w-3.5 h-3.5 text-[#111827]" />
               <span>Add New Page</span>
             </button>
           </div>
@@ -2170,9 +2155,9 @@ export function PackageBooklet({
             <button
               type="button"
               onClick={handleAddPage}
-              className="no-print py-2 px-4 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-semibold text-gray-700 hover:text-[#2C8567] hover:border-[#2C8567]/50 flex items-center gap-2 shadow-xs transition-all"
+              className="no-print py-2 px-4 bg-white hover:bg-gray-50 border border-dashed border-gray-300 rounded-xl text-xs font-semibold text-gray-700 hover:text-[#111827] hover:border-[#111827]/50 flex items-center gap-2 shadow-xs transition-all"
             >
-              <Plus className="w-4 h-4 text-[#2C8567]" />
+              <Plus className="w-4 h-4 text-[#111827]" />
               <span>Add New Page</span>
             </button>
           </div>

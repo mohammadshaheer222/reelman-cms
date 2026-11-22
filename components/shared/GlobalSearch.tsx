@@ -41,16 +41,16 @@ export function GlobalSearch() {
   return (
     <div className="relative w-full max-w-md">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-neutral-500" />
         <Input
           type="text"
-          placeholder="Search creators, clients, bookings..."
+          placeholder="Search Anything..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
             if (query.trim().length >= 2) setOpen(true);
           }}
-          className="pl-9 pr-9 bg-gray-50/90 dark:bg-neutral-900/90 border-gray-200/70 dark:border-neutral-800 focus:bg-white dark:focus:bg-neutral-950 focus:border-gray-300 dark:focus:border-neutral-700 h-9 text-xs sm:text-sm rounded-xl transition-all shadow-2xs"
+          className="pl-9 pr-9 bg-white dark:bg-neutral-900 border-gray-200/90 dark:border-neutral-800 focus:bg-white dark:focus:bg-neutral-950 focus:border-[#111827] focus:ring-1 focus:ring-[#111827]/20 h-10 text-xs sm:text-sm rounded-xl transition-all shadow-[0_1px_3px_rgba(0,0,0,0.03)] text-gray-800 dark:text-neutral-100 placeholder:text-gray-400 font-normal"
         />
         {loading && (
           <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 animate-spin" />

@@ -57,7 +57,7 @@ const DialogContent = React.forwardRef<
           'w-7 h-7 rounded-full flex items-center justify-center',
           'text-gray-400 dark:text-neutral-400 bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 hover:text-gray-700 dark:hover:text-white',
           'transition-all duration-150',
-          'focus:outline-none focus:ring-2 focus:ring-[#2C8567] focus:ring-offset-1',
+          'focus:outline-none focus:ring-2 focus:ring-[#111827] focus:ring-offset-1',
           'disabled:pointer-events-none',
         )}
       >

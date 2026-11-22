@@ -125,7 +125,7 @@ export function WhatsAppModal({ open, onOpenChange, client }: WhatsAppModalProps
                 onClick={() => handleSelectTemplate(t.id)}
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${
                   active
-                    ? 'border-[#2C8567] bg-[#2C8567] text-white shadow-xs'
+                    ? 'border-[#111827] bg-[#111827] text-white shadow-xs'
                     : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
@@ -146,7 +146,7 @@ export function WhatsAppModal({ open, onOpenChange, client }: WhatsAppModalProps
             >
               {copied ? (
                 <>
-                  <Check className="w-3 h-3 text-[#2C8567]" /> Copied
+                  <Check className="w-3 h-3 text-[#111827]" /> Copied
                 </>
               ) : (
                 <>
@@ -159,7 +159,7 @@ export function WhatsAppModal({ open, onOpenChange, client }: WhatsAppModalProps
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={6}
-            className="text-sm font-sans resize-none leading-relaxed focus-visible:ring-[#2C8567]"
+            className="text-sm font-sans resize-none leading-relaxed focus-visible:ring-[#111827]"
           />
         </div>
 
@@ -178,7 +178,7 @@ export function WhatsAppModal({ open, onOpenChange, client }: WhatsAppModalProps
             type="button"
             size="sm"
             onClick={() => handleSend(true)}
-            className="flex-1 bg-[#2C8567] hover:bg-[#236d54] text-white"
+            className="flex-1 bg-[#111827] hover:bg-[#1f2937] text-white"
           >
             <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
             Open WhatsApp

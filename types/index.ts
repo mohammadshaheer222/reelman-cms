@@ -37,7 +37,7 @@ export interface DeliverableMilestone {
 
 export interface PaymentInstallment {
   id: string; // 'advance' | 'event-day' | 'final-balance' | string
-  name: string; // 'Booking Advance' | 'On Event / Shoot Day' | 'Album / Final Handover'
+  name: string; // 'Booking Advance' | 'Shoot Day' | 'Final Handover'
   percentage: number; // 30, 50, 20
   amount: number;
   dueDate?: string;
@@ -48,11 +48,25 @@ export interface PaymentInstallment {
   notes?: string;
 }
 
+export interface CrewAssignment {
+  _id?: string;
+  userId?: string;
+  name: string;
+  role: 'Lead Photographer' | 'Candid Photographer' | 'Cinematographer' | 'Traditional Videographer' | 'Drone Pilot' | 'Colorist / Editor' | 'Assistant' | string;
+  phone?: string;
+  assignedDate?: string;
+  notes?: string;
+  payout?: number;
+}
+
 export interface Client {
   _id: string;
   clientId: string;
   name?: string;
   phone?: string;
+  email?: string;
+  source?: string;
+  avatarUrl?: string;
   date?: string;
   dates?: string[];
   district?: string;
@@ -64,6 +78,7 @@ export interface Client {
   paymentStatus?: 'unpaid' | 'advance-received' | 'partially-paid' | 'fully-paid';
   deliverables?: DeliverableMilestone[];
   installments?: PaymentInstallment[];
+  crew?: CrewAssignment[];
   notes: Note[];
   status: Status | string;
   statusHistory: StatusHistory[];
@@ -167,6 +182,8 @@ export interface StatusStat {
   order?: number;
   count: number;
   percentage: number;
+  totalValue?: number;
+  averageValue?: number;
 }
 
 export interface DashboardStats {
@@ -186,6 +203,9 @@ export interface DashboardStats {
   totalRevenue: number;
   totalAdvance?: number;
   pendingPayments: number;
+  averageDealValue?: number;
+  averageAdvance?: number;
+  conversionRate?: number;
   statusBreakdown?: StatusStat[];
 }
 
@@ -402,20 +422,20 @@ export function createDefaultInstallments(
     },
     {
       id: 'event-day',
-      name: 'On Event / Shoot Day (50%)',
+      name: 'Shoot Day (50%)',
       percentage: 50,
       amount: eventDayAmount,
-      dueDate: 'On Shoot / Wedding Day',
+      dueDate: 'On Shoot Day',
       status: 'pending',
       paidAmount: 0,
       paymentMethod: 'upi',
     },
     {
       id: 'final-balance',
-      name: 'Album / Final Handover (20%)',
+      name: 'Final Handover (20%)',
       percentage: 20,
       amount: finalAmount,
-      dueDate: 'Upon Album & Film Delivery',
+      dueDate: 'Upon Final Film & Deliverables Delivery',
       status: 'pending',
       paidAmount: 0,
       paymentMethod: 'upi',

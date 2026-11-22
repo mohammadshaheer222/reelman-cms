@@ -41,10 +41,24 @@ export interface IPaymentInstallment {
   notes?: string;
 }
 
+export interface ICrewAssignment {
+  _id?: mongoose.Types.ObjectId;
+  userId?: mongoose.Types.ObjectId;
+  name: string;
+  role: string;
+  phone?: string;
+  assignedDate?: string;
+  notes?: string;
+  payout?: number;
+}
+
 export interface IClient extends Document {
   clientId: string;
   name?: string;
   phone?: string;
+  email?: string;
+  source?: string;
+  avatarUrl?: string;
   date?: string;
   dates?: string[];
   district?: string;
@@ -56,6 +70,7 @@ export interface IClient extends Document {
   paymentStatus?: 'unpaid' | 'advance-received' | 'partially-paid' | 'fully-paid';
   deliverables?: IDeliverableMilestone[];
   installments?: IPaymentInstallment[];
+  crew?: ICrewAssignment[];
   notes: mongoose.Types.DocumentArray<INote & Document>;
   status: mongoose.Types.ObjectId;
   statusHistory: IStatusHistory[];
@@ -86,6 +101,9 @@ const ClientSchema = new Schema<IClient>(
     clientId: { type: String, required: true, unique: true },
     name: { type: String, trim: true },
     phone: { type: String, trim: true },
+    email: { type: String, trim: true },
+    source: { type: String, trim: true },
+    avatarUrl: { type: String, trim: true },
     date: { type: String, trim: true },
     dates: [{ type: String, trim: true }],
     district: { type: String, trim: true },
@@ -131,6 +149,17 @@ const ClientSchema = new Schema<IClient>(
         paidAmount: { type: Number, default: 0 },
         paymentMethod: { type: String, default: 'upi' },
         notes: { type: String },
+      },
+    ],
+    crew: [
+      {
+        userId: { type: Schema.Types.ObjectId, ref: 'User' },
+        name: { type: String, required: true, trim: true },
+        role: { type: String, required: true, trim: true },
+        phone: { type: String, trim: true },
+        assignedDate: { type: String, trim: true },
+        notes: { type: String, trim: true },
+        payout: { type: Number },
       },
     ],
     notes: [NoteSchema],

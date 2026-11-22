@@ -4,18 +4,13 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   IndianRupee,
-  Clock,
   AlertTriangle,
   MessageCircle,
-  ArrowRight,
   CheckCircle2,
   Calendar,
-  Sparkles,
-  ChevronRight,
   Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Client, PaymentInstallment, createDefaultInstallments } from '@/types';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { toast } from 'sonner';
@@ -67,7 +62,6 @@ export function PaymentsDueWidget() {
             const diffTime = shootDate.getTime() - now.getTime();
             daysDiff = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-            // If shoot is this month or overdue
             if (
               (shootDate.getMonth() === currentMonth && shootDate.getFullYear() === currentYear) ||
               daysDiff < 0
@@ -78,7 +72,6 @@ export function PaymentsDueWidget() {
               isOverdue = true;
             }
           } else {
-            // No shoot date, but advance is unpaid
             if (inst.id === 'advance') {
               isDueThisMonth = true;
             }
@@ -95,7 +88,6 @@ export function PaymentsDueWidget() {
         });
       });
 
-      // Sort: overdue first, then nearest due date
       collectedItems.sort((a, b) => a.daysDiff - b.daysDiff);
       setItems(collectedItems);
     } catch {
@@ -170,104 +162,109 @@ export function PaymentsDueWidget() {
 
   if (loading) {
     return (
-      <Card className="rounded-2xl shadow-[0_2px_16px_rgba(0,0,0,0.03)] border-gray-100/90 p-5">
+      <div className="rounded-2xl shadow-xs border-none bg-white p-5">
         <div className="flex items-center gap-2">
-          <IndianRupee className="w-4 h-4 text-[#dc2626] animate-pulse" />
-          <p className="text-xs text-gray-400">Loading payments due this month...</p>
+          <IndianRupee className="w-4 h-4 text-[#111827] animate-pulse" />
+          <p className="text-xs text-gray-400 font-medium">Checking pending collections...</p>
         </div>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="rounded-2xl shadow-[0_2px_16px_rgba(0,0,0,0.03)] border-gray-100/90 flex flex-col justify-between overflow-hidden">
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-2 border-b border-gray-100/80">
+    <div className="rounded-2xl shadow-xs border-none bg-white dark:bg-[#14171d] flex flex-col justify-between overflow-hidden p-5 sm:p-6 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 gap-3 border-b border-gray-100 dark:border-neutral-800">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-200/50 dark:border-amber-900/50 flex items-center justify-center font-bold">
+          <div className="w-9 h-9 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center font-bold shrink-0 border border-gray-200/80 dark:border-neutral-700/80">
             <IndianRupee className="w-4 h-4" />
           </div>
           <div>
-            <CardTitle className="text-base font-bold text-[#141414] dark:text-white">
-              Payments Due This Month
-            </CardTitle>
-            <p className="text-xs text-gray-400 dark:text-neutral-400 font-normal">
-              Track creator dues & automated client follow-ups • {items.length} pending installment{items.length === 1 ? '' : 's'}
+            <h3 className="text-base font-extrabold text-gray-900 dark:text-white">
+              Pending Installments & Dues
+            </h3>
+            <p className="text-xs text-gray-400 font-medium">
+              {items.length === 0
+                ? 'All collections are up to date'
+                : `${items.length} upcoming or overdue milestone installment${items.length === 1 ? '' : 's'}`}
             </p>
           </div>
         </div>
 
         {totalDueThisMonth > 0 && (
-          <div className="text-left sm:text-right bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-900/50 px-3 py-1.5 rounded-xl">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
+          <div className="self-start sm:self-auto bg-amber-50 px-3.5 py-1.5 rounded-xl border-none">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
               Total Outstanding
             </span>
-            <p className="text-base sm:text-lg font-bold font-mono text-amber-950 dark:text-amber-200 leading-tight">
+            <p className="text-base sm:text-lg font-black font-mono text-amber-900 leading-tight">
               ₹{totalDueThisMonth.toLocaleString('en-IN')}
             </p>
           </div>
         )}
-      </CardHeader>
+      </div>
 
-      <CardContent className="pt-3 flex-1 px-4 sm:px-6">
+      <div className="flex-1">
         {items.length === 0 ? (
-          <div className="py-8 text-center text-xs text-gray-400 dark:text-neutral-500 space-y-1">
+          <div className="py-8 text-center text-xs text-gray-400 dark:text-neutral-500 space-y-1.5">
             <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-            <p className="font-semibold text-gray-700 dark:text-neutral-300">All Clear!</p>
-            <p>No overdue or pending payments due this month.</p>
+            <p className="font-bold text-gray-700 dark:text-neutral-300 text-sm">All Payments Cleared!</p>
+            <p>No overdue or pending installments this month.</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-neutral-800">
             {items.slice(0, 5).map((item, idx) => (
               <div
                 key={`${item.client._id}-${item.installment.id}-${idx}`}
-                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-gray-50/70 dark:hover:bg-neutral-800/50 -mx-2 px-2.5 rounded-xl transition-all"
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/80 -mx-2 px-2.5 rounded-xl transition-all"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
                       href={`/clients/${item.client._id}`}
-                      className="font-bold text-[#141414] dark:text-white text-sm hover:text-[#dc2626] transition-colors truncate"
+                      className="font-extrabold text-gray-900 dark:text-white text-sm hover:text-[#111827] transition-colors truncate"
                     >
                       {item.client.name || 'Unnamed Client'}
                     </Link>
 
                     {item.isOverdue ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200/70 dark:border-red-900/60">
-                        <AlertTriangle className="w-2.5 h-2.5 text-[#dc2626]" />
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
+                        <AlertTriangle className="w-2.5 h-2.5 text-[#111827]" />
                         <span>Overdue</span>
                       </span>
                     ) : item.daysDiff === 0 ? (
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-900/60">
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
                         Due Today
                       </span>
-                    ) : item.daysDiff > 0 ? (
-                      <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 border border-gray-200/50 dark:border-neutral-700">
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
                         In {item.daysDiff}d
                       </span>
-                    ) : null}
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500 dark:text-neutral-400 flex-wrap">
-                    <span className="font-semibold text-gray-800 dark:text-neutral-200">
+                  <div className="flex items-center gap-2 text-xs text-gray-400 flex-wrap">
+                    <span className="font-semibold text-gray-700 dark:text-neutral-300">
                       {item.installment.name}
                     </span>
-                    <span>•</span>
                     {item.client.date && (
-                      <span className="flex items-center gap-1 font-medium">
-                        <Calendar className="w-3 h-3 text-[#dc2626]" />
-                        <span>
-                          {new Date(item.client.date).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                          })}
+                      <>
+                        <span>•</span>
+                        <span className="flex items-center gap-1 font-medium text-gray-500">
+                          <Calendar className="w-3 h-3 text-[#111827]" />
+                          <span>
+                            {new Date(item.client.date).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                            })}
+                          </span>
                         </span>
-                      </span>
+                      </>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  <span className="text-base font-bold font-mono text-[#141414] dark:text-white">
+                {/* Amount and Mobile Actions */}
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+                  <span className="text-base sm:text-lg font-black font-mono text-gray-900 dark:text-white">
                     ₹{item.installment.amount.toLocaleString('en-IN')}
                   </span>
 
@@ -278,11 +275,11 @@ export function PaymentsDueWidget() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleSendReminder(item)}
-                        className="h-8 text-xs text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 px-3 rounded-xl gap-1.5 font-medium shadow-2xs"
+                        className="h-8 text-xs text-emerald-800 border-emerald-200 hover:bg-emerald-50 px-2.5 sm:px-3 rounded-xl gap-1.5 font-bold shadow-2xs cursor-pointer"
                         title="Send WhatsApp payment reminder"
                       >
-                        <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span className="hidden sm:inline">WhatsApp</span>
+                        <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-xs">Remind</span>
                       </Button>
                     )}
 
@@ -290,10 +287,10 @@ export function PaymentsDueWidget() {
                       type="button"
                       size="sm"
                       onClick={() => handleQuickMarkPaid(item)}
-                      className="h-8 text-xs bg-[#141414] hover:bg-black dark:bg-neutral-800 dark:hover:bg-neutral-700 text-white px-3.5 rounded-xl font-semibold shadow-xs"
+                      className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white px-3 rounded-xl font-bold shadow-xs cursor-pointer gap-1"
                       title="Mark installment paid"
                     >
-                      <Check className="w-3.5 h-3.5 mr-1" />
+                      <Check className="w-3.5 h-3.5" />
                       <span>Paid</span>
                     </Button>
                   </div>
@@ -302,7 +299,7 @@ export function PaymentsDueWidget() {
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

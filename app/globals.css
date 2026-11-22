@@ -137,18 +137,6 @@ html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) 
   background: #14171d !important;
 }
 
-.dark * {
-  scrollbar-color: #334155 #0c0d0e;
-}
-
-.dark *::-webkit-scrollbar-thumb {
-  background: #334155;
-}
-
-.dark *::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
 /* ─────────────────────────────────────────────
    Modal / Dialog animation keyframes
    ───────────────────────────────────────────── */
@@ -188,50 +176,211 @@ html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) 
 }
 
 /* ─────────────────────────────────────────────
-   Global custom scrollbar — sleek slate/neutral
+   Global custom scrollbar — Primary Color Ultra-Premium Minimalist Scrollbars
+   (Thumb: Primary color #111827, 0 buttons, 0 top/bottom arrows, seamless transparent track)
    ───────────────────────────────────────────── */
+
+/* Firefox: Thin primary-colored scrollbar on transparent track */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f8fafc;
+  scrollbar-color: #111827 transparent;
 }
 
-*::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+html.dark *,
+.dark * {
+  scrollbar-width: thin;
+  scrollbar-color: #4b5563 transparent;
 }
 
-*::-webkit-scrollbar-track {
-  background: transparent;
+/* WebKit / Chromium / Edge / Safari */
+::-webkit-scrollbar,
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 6px !important;
+  height: 6px !important;
 }
 
-*::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-  transition: background-color 0.15s ease;
+/* REMOVE top and bottom of scrollbar (zero buttons, zero arrows, zero steppers) */
+::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button,
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  background: transparent !important;
+  border: none !important;
 }
 
-*::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* Transparent floating track with 0 margin/padding top and bottom */
+::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece,
+*::-webkit-scrollbar-track-piece,
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: transparent !important;
+  border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-*::-webkit-scrollbar-corner {
-  background: transparent;
+/* Primary color #111827 scrollbar thumb across entire site */
+::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background-color: #111827 !important;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background-clip: padding-box !important;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 
-/* Modal slim variant */
+::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background-color: #1f2937 !important;
+}
+
+::-webkit-scrollbar-thumb:active,
+*::-webkit-scrollbar-thumb:active,
+html::-webkit-scrollbar-thumb:active,
+body::-webkit-scrollbar-thumb:active {
+  background-color: #030712 !important;
+}
+
+/* Dark mode scrollbar thumb */
+html.dark ::-webkit-scrollbar-thumb,
+.dark ::-webkit-scrollbar-thumb,
+html.dark *::-webkit-scrollbar-thumb,
+.dark *::-webkit-scrollbar-thumb {
+  background-color: #4b5563 !important;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background-clip: padding-box !important;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover,
+.dark ::-webkit-scrollbar-thumb:hover,
+html.dark *::-webkit-scrollbar-thumb:hover,
+.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280 !important;
+}
+
+html.dark ::-webkit-scrollbar-thumb:active,
+.dark ::-webkit-scrollbar-thumb:active,
+html.dark *::-webkit-scrollbar-thumb:active,
+.dark *::-webkit-scrollbar-thumb:active {
+  background-color: #9ca3af !important;
+}
+
+/* Transparent corners */
+::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner,
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+
+/* Modal slim scrollbar */
+.modal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #111827 transparent;
+}
 .modal-scroll::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px !important;
+  height: 5px !important;
+}
+.modal-scroll::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
 }
 .modal-scroll::-webkit-scrollbar-track {
-  background: transparent;
+  background: transparent !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 .modal-scroll::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 99px;
+  background-color: #111827 !important;
+  border-radius: 9999px !important;
 }
 .modal-scroll::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background-color: #1f2937 !important;
+}
+html.dark .modal-scroll,
+.dark .modal-scroll {
+  scrollbar-color: #4b5563 transparent;
+}
+html.dark .modal-scroll::-webkit-scrollbar-thumb,
+.dark .modal-scroll::-webkit-scrollbar-thumb {
+  background-color: #4b5563 !important;
+  border-radius: 9999px !important;
+}
+html.dark .modal-scroll::-webkit-scrollbar-thumb:hover,
+.dark .modal-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280 !important;
+}
+
+/* Visible horizontal scrollbar (mobile carousels, tables, kanban) with NO arrows */
+.visible-horizontal-scrollbar {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #111827 rgba(0, 0, 0, 0.04);
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar {
+  height: 5px !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.04) !important;
+  border-radius: 9999px !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #111827 !important;
+  border-radius: 9999px !important;
+}
+.visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #1f2937 !important;
+}
+html.dark .visible-horizontal-scrollbar,
+.dark .visible-horizontal-scrollbar {
+  scrollbar-color: #4b5563 rgba(255, 255, 255, 0.04);
+}
+html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-track,
+.dark .visible-horizontal-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb,
+.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #4b5563 !important;
+}
+html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover,
+.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280 !important;
+}
+
+/* Utility to completely hide scrollbar when requested */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Mobile sheet: slide up from bottom */
@@ -320,12 +469,17 @@ html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) 
   --foreground: #141414;
   --card: #ffffff;
   --card-foreground: #141414;
-  --primary: #2C8567;
+  --primary: #111827;
   --primary-foreground: #ffffff;
   --muted: #f3f4f6;
   --muted-foreground: #6b7280;
   --border: #f1f3f5;
-  --ring: #2C8567;
+  --ring: #111827;
+}
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --default-font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 @theme inline {
@@ -335,17 +489,27 @@ html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) 
   --color-black-muted: #1a1a1a;
   --color-black-soft: #111111;
   --color-white-soft: #fafbfc;
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html,
+body,
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.011em;
+  letter-spacing: -0.012em;
 }
 
 /* Canva-style Editable Text Hover & Focus Styling */
@@ -358,13 +522,13 @@ body {
 }
 
 .canva-editable:hover {
-  background-color: rgba(44, 133, 103, 0.08);
-  box-shadow: 0 0 0 1.5px rgba(44, 133, 103, 0.4);
+  background-color: rgba(17, 24, 39, 0.05);
+  box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.3);
 }
 
 .canva-editable:focus {
   background-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 0 0 2px #2C8567, 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 2px #111827, 0 4px 12px rgba(0, 0, 0, 0.1);
   color: #111827 !important;
   z-index: 20;
 }

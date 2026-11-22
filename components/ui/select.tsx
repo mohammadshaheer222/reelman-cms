@@ -14,7 +14,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-10 sm:h-9 w-full items-center justify-between rounded-lg border border-gray-200 dark:border-neutral-800 bg-white dark:bg-[#101318] text-gray-900 dark:text-neutral-100 px-3 py-2 text-sm placeholder:text-gray-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#2C8567] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors hover:border-gray-300 dark:hover:border-neutral-700',
+      'flex h-10 sm:h-9 w-full items-center justify-between rounded-lg border border-gray-200 dark:border-neutral-800 bg-white dark:bg-[#101318] text-gray-900 dark:text-neutral-100 px-3 py-2 text-sm placeholder:text-gray-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#111827] focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 transition-colors hover:border-gray-300 dark:hover:border-neutral-700',
       className
     )}
     {...props}
@@ -97,7 +97,7 @@ const SelectItem = React.forwardRef<
     ref={ref}
     className={cn(
       'relative flex w-full cursor-default select-none items-center rounded-lg py-2 pl-3 pr-8 text-sm outline-none',
-      'focus:bg-[#2C8567]/8 focus:text-[#2C8567] data-[state=checked]:text-[#2C8567] data-[state=checked]:font-medium',
+      'focus:bg-[#111827]/10 focus:text-[#111827] data-[state=checked]:text-[#111827] data-[state=checked]:font-semibold',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
       'transition-colors',
       className
@@ -107,7 +107,7 @@ const SelectItem = React.forwardRef<
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     <span className="absolute right-2.5 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-[#2C8567]" />
+        <Check className="h-3.5 w-3.5 text-[#111827]" />
       </SelectPrimitive.ItemIndicator>
     </span>
   </SelectPrimitive.Item>

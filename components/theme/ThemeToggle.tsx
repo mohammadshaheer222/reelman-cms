@@ -60,7 +60,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
             onClick={() => setTheme('light')}
             className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer ${
               theme === 'light'
-                ? 'bg-red-50 text-[#dc2626] dark:bg-red-950/40 dark:text-red-400'
+                ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white dark:bg-red-950/40 dark:text-red-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -68,14 +68,14 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
               <Sun className="w-3.5 h-3.5 text-amber-500" />
               <span>Light</span>
             </div>
-            {theme === 'light' && <Check className="w-3.5 h-3.5 text-[#dc2626]" />}
+            {theme === 'light' && <Check className="w-3.5 h-3.5 text-[#111827]" />}
           </DropdownMenuItem>
 
           <DropdownMenuItem
             onClick={() => setTheme('dark')}
             className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer ${
               theme === 'dark'
-                ? 'bg-red-50 text-[#dc2626] dark:bg-red-950/40 dark:text-red-400'
+                ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white dark:bg-red-950/40 dark:text-red-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -83,14 +83,14 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
               <Moon className="w-3.5 h-3.5 text-amber-400" />
               <span>Dark</span>
             </div>
-            {theme === 'dark' && <Check className="w-3.5 h-3.5 text-[#dc2626]" />}
+            {theme === 'dark' && <Check className="w-3.5 h-3.5 text-[#111827]" />}
           </DropdownMenuItem>
 
           <DropdownMenuItem
             onClick={() => setTheme('system')}
             className={`flex items-center justify-between text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer ${
               theme === 'system'
-                ? 'bg-red-50 text-[#dc2626] dark:bg-red-950/40 dark:text-red-400'
+                ? 'bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white dark:bg-red-950/40 dark:text-red-400'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -98,7 +98,7 @@ export function ThemeToggle({ className = '', showDropdown = false }: ThemeToggl
               <Laptop className="w-3.5 h-3.5 text-blue-500" />
               <span>System</span>
             </div>
-            {theme === 'system' && <Check className="w-3.5 h-3.5 text-[#dc2626]" />}
+            {theme === 'system' && <Check className="w-3.5 h-3.5 text-[#111827]" />}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

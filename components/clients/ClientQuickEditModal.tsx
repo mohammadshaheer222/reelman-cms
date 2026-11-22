@@ -159,7 +159,7 @@ export function ClientQuickEditModal({
                 className="h-10 text-sm"
               />
               {value && (
-                <p className="text-xs text-[#2C8567] font-medium">{formatDate(value)}</p>
+                <p className="text-xs text-[#111827] font-medium">{formatDate(value)}</p>
               )}
             </div>
           )}
@@ -228,7 +228,7 @@ export function ClientQuickEditModal({
                       }
                       className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
                         paymentStatus === p.key
-                          ? 'border-[#2C8567] bg-[#2C8567]/10 text-[#2C8567] font-semibold ring-1 ring-[#2C8567]'
+                          ? 'border-[#111827] bg-[#111827]/10 text-[#111827] font-semibold ring-1 ring-[#111827]'
                           : `${p.color} hover:opacity-80`
                       }`}
                     >
@@ -252,7 +252,7 @@ export function ClientQuickEditModal({
                     onClick={() => setSelectedStatusId(s._id)}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
                       isSelected
-                        ? 'border-[#2C8567] bg-[#2C8567]/5 ring-1 ring-[#2C8567]'
+                        ? 'border-[#111827] bg-[#111827]/5 ring-1 ring-[#111827]'
                         : 'border-gray-100 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-800/60 hover:bg-gray-100 dark:hover:bg-neutral-800'
                     }`}
                   >
@@ -261,7 +261,7 @@ export function ClientQuickEditModal({
                       style={{ backgroundColor: s.color }}
                     />
                     <span className="text-sm text-gray-800 dark:text-neutral-200 flex-1">{s.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#2C8567] shrink-0" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#111827] shrink-0" />}
                   </button>
                 );
               })}
@@ -276,7 +276,7 @@ export function ClientQuickEditModal({
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full h-9.5 text-xs bg-white dark:bg-[#101318] rounded-xl border border-gray-200 dark:border-neutral-800 px-3 text-gray-800 dark:text-white focus:outline-hidden focus:border-[#dc2626] transition-colors"
+                  className="w-full h-9.5 text-xs bg-white dark:bg-[#101318] rounded-xl border border-gray-200 dark:border-neutral-800 px-3 text-gray-800 dark:text-white focus:outline-hidden focus:border-[#111827] transition-colors"
                 >
                   <option value="">Select District (Kerala & India)...</option>
                   <optgroup label="🌴 Kerala Districts">
@@ -323,7 +323,7 @@ export function ClientQuickEditModal({
             size="sm"
             onClick={handleSave}
             disabled={loading || (field === 'status' && !selectedStatusId)}
-            className="h-9 bg-[#2C8567] hover:bg-[#236d54] text-white min-w-[80px]"
+            className="h-9 bg-[#111827] hover:bg-[#1f2937] text-white min-w-[80px]"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save'}
           </Button>

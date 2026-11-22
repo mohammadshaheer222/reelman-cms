@@ -61,7 +61,7 @@ export function DeleteClientModal({
     typeof activeClient.status === 'object' && activeClient.status !== null
       ? activeClient.status
       : null;
-  const statusColor = statusObj?.color || '#dc2626';
+  const statusColor = statusObj?.color || '#111827';
 
   const handleDelete = async (permanentOverride?: boolean) => {
     const permanent = permanentOverride !== undefined ? permanentOverride : isPermanent;
@@ -101,7 +101,7 @@ export function DeleteClientModal({
         {/* Top Header with Warning Icon */}
         <div className="flex items-start gap-3.5 mb-4">
           <div className="relative shrink-0">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 text-[#dc2626] dark:text-red-400 flex items-center justify-center shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 text-[#111827] dark:text-red-400 flex items-center justify-center shadow-xs">
               <Trash2 className="w-6 h-6" />
             </div>
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-neutral-900 animate-pulse" />
@@ -181,11 +181,11 @@ export function DeleteClientModal({
 
         {/* Warning Callout Box */}
         <div className="bg-red-50/70 dark:bg-red-950/30 rounded-2xl p-3 border border-red-200/80 dark:border-red-900/50 mb-4 text-xs text-red-900 dark:text-red-300 flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-[#dc2626] dark:text-red-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-4 h-4 text-[#111827] dark:text-red-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             <strong className="font-semibold text-red-950 dark:text-red-200">Warning:</strong> All shooting dates,
             deliverables, milestones, notes, and payment records associated with this client will be
-            removed from your active pipeline.
+            removed from your active leads.
           </p>
         </div>
 
@@ -195,7 +195,7 @@ export function DeleteClientModal({
             type="checkbox"
             checked={isPermanent}
             onChange={(e) => setIsPermanent(e.target.checked)}
-            className="w-4 h-4 rounded text-[#dc2626] focus:ring-red-500 border-gray-300 dark:border-neutral-700 dark:bg-neutral-900 transition-all cursor-pointer accent-[#dc2626]"
+            className="w-4 h-4 rounded text-[#111827] focus:ring-red-500 border-gray-300 dark:border-neutral-700 dark:bg-neutral-900 transition-all cursor-pointer accent-[#111827]"
           />
           <div className="text-xs">
             <span className="font-semibold text-gray-800 dark:text-neutral-200">
@@ -225,7 +225,7 @@ export function DeleteClientModal({
             type="button"
             onClick={() => handleDelete()}
             disabled={loading}
-            className="rounded-xl text-xs font-bold px-4 h-10 bg-[#dc2626] hover:bg-red-700 active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 transition-all"
+            className="rounded-xl text-xs font-bold px-4 h-10 bg-[#111827] hover:bg-[#1f2937] active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 transition-all"
           >
             {loading ? (
               <>

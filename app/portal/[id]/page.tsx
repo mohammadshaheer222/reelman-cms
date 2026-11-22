@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, use } from 'react';
-import Link from 'next/link';
 import {
   Camera,
   Calendar,
@@ -12,7 +11,6 @@ import {
   MessageCircle,
   ExternalLink,
   Sparkles,
-  Phone,
   HardDrive,
   Video,
   Image as ImageIcon,
@@ -20,20 +18,24 @@ import {
   Film,
   BookOpen,
   Package,
-  Layers,
-  ArrowRight,
   ShieldCheck,
+  Heart,
+  Download,
+  Receipt,
+  Phone,
+  FileText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DeliverableMilestone, PaymentInstallment } from '@/types';
+import { DeliverableMilestone, PaymentInstallment, Client } from '@/types';
 import { openWhatsApp } from '@/lib/whatsapp';
+import { InvoiceModal } from '@/components/clients/InvoiceModal';
 
 const MILESTONE_ICONS: Record<string, React.ReactNode> = {
-  'raw-backup': <HardDrive className="w-5 h-5 text-slate-700" />,
-  'teaser-reel': <Video className="w-5 h-5 text-purple-600" />,
+  'raw-backup': <HardDrive className="w-5 h-5 text-gray-700" />,
+  'teaser-reel': <Video className="w-5 h-5 text-[#111827]" />,
   'photo-gallery': <ImageIcon className="w-5 h-5 text-blue-600" />,
   'photo-selections': <CheckSquare className="w-5 h-5 text-amber-600" />,
-  'wedding-film': <Film className="w-5 h-5 text-rose-600" />,
+  'wedding-film': <Film className="w-5 h-5 text-[#111827]" />,
   'album-shipped': <BookOpen className="w-5 h-5 text-emerald-600" />,
 };
 
@@ -62,6 +64,8 @@ export default function ClientPortalPage({
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [selectedInstallment, setSelectedInstallment] = useState<PaymentInstallment | null>(null);
 
   useEffect(() => {
     fetch(`/api/portal/${id}`)
@@ -81,24 +85,40 @@ export default function ClientPortalPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#2C8567]/10 flex items-center justify-center text-[#2C8567] animate-pulse">
-          <Camera className="w-6 h-6" />
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 font-sans">
+        <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center text-[#111827] animate-pulse shadow-xs">
+          <Camera className="w-7 h-7" />
         </div>
-        <p className="text-sm font-semibold text-gray-600 mt-3">Loading your booking portal...</p>
+        <p className="text-sm font-bold text-gray-700 mt-4">Loading your booking portal...</p>
+        <p className="text-xs text-gray-400 mt-1">Reelman Production</p>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 text-center">
-        <div className="max-w-md bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-3">
-          <Camera className="w-10 h-10 text-gray-400 mx-auto" />
-          <h2 className="text-lg font-bold text-gray-900">Booking Record Not Found</h2>
-          <p className="text-xs text-gray-500">
-            Please check the link provided by Reelman Production or reach out directly to the studio.
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 text-center font-sans">
+        <div className="max-w-md bg-white p-8 rounded-3xl shadow-xs border-none space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center mx-auto">
+            <Camera className="w-7 h-7" />
+          </div>
+          <h2 className="text-xl font-black text-gray-900 tracking-tight">Booking Portal Not Found</h2>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            Please check the link provided by Reelman Production or message the studio directly on WhatsApp.
           </p>
+          <Button
+            onClick={() =>
+              openWhatsApp(
+                '919876543210',
+                'Client',
+                'Hi Reelman Production! I am inquiring about my personalized client portal link.'
+              )
+            }
+            className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs rounded-xl shadow-xs gap-1.5 h-10 w-full font-bold cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Chat with Studio Team</span>
+          </Button>
         </div>
       </div>
     );
@@ -123,21 +143,26 @@ export default function ClientPortalPage({
     : 'Date to be finalized';
 
   return (
-    <div className="min-h-screen bg-slate-50/70 pb-12 font-sans selection:bg-[#2C8567] selection:text-white">
+    <div className="min-h-screen bg-[#EEF2F6] pb-16 font-sans selection:bg-[#111827] selection:text-white">
       {/* Studio Header Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/80 px-4 py-3 shadow-2xs">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#2C8567] flex items-center justify-center text-white font-bold shadow-xs">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 shadow-xs border-b border-gray-200/60">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#111827] flex items-center justify-center text-white font-bold shadow-xs">
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight leading-none">
-                Reelman Production
-              </h1>
-              <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                <ShieldCheck className="w-3 h-3 text-[#2C8567]" />
-                <span>Verified Client Booking Portal</span>
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-base font-extrabold text-gray-900 tracking-tight leading-none">
+                  Reelman Production
+                </h1>
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white text-[10px] font-bold">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>Official Client Portal</span>
+                </span>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-0.5">
+                Cinematic Wedding Films & Photography
               </p>
             </div>
           </div>
@@ -148,10 +173,10 @@ export default function ClientPortalPage({
               openWhatsApp(
                 '919876543210',
                 data.name,
-                `Hi Reelman Production! Inquiring about our booking (${data.name}).`
+                `Hi Reelman Production! Inquiring about our wedding shoot project (${data.name}).`
               )
             }
-            className="bg-[#2C8567] hover:bg-[#236d54] text-white text-xs gap-1.5 h-8 shadow-2xs"
+            className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs gap-1.5 h-9 px-3.5 rounded-xl shadow-xs font-bold cursor-pointer"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             <span>Chat with Studio</span>
@@ -159,145 +184,138 @@ export default function ClientPortalPage({
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        {/* Hero Card: Booking Confirmation */}
-        <div className="bg-gradient-to-br from-gray-900 via-gray-900 to-emerald-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
-          <div className="absolute -right-8 -bottom-8 w-44 h-44 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Welcome Hero Card with Warm Luxury Tinted Background */}
+        <div className="bg-gradient-to-br from-red-50/80 via-white to-rose-50/50 rounded-3xl p-6 sm:p-8 shadow-xs border border-red-100/70 space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-[#111827] text-xs font-bold">
+              <Heart className="w-3.5 h-3.5 fill-[#111827]" />
+              <span>Wedding Production Journey</span>
+            </span>
+          </div>
 
-          <div className="relative z-10 space-y-4">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Booking Confirmed</span>
-            </div>
+          <div>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 tracking-tight">
+              Welcome, {data.name}
+            </h2>
+            <p className="text-xs sm:text-sm text-gray-600 mt-1.5 leading-relaxed max-w-2xl font-medium">
+              We are delighted to be capturing your timeless celebration. Track your post-production milestones, view & download your films, and review payment receipts below.
+            </p>
+          </div>
 
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                {data.name}
-              </h2>
-              <div className="flex items-center gap-4 mt-2 text-xs sm:text-sm text-gray-300 flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-emerald-400" />
-                  <span>{formattedDate}</span>
-                </span>
-                {data.location && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-emerald-400" />
-                    <span>{data.location}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Requirements pills */}
-            {data.requirements && data.requirements.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-2">
-                {data.requirements.map((req) => (
-                  <span
-                    key={req}
-                    className="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/10 text-emerald-100 border border-white/10 backdrop-blur-xs"
-                  >
-                    {req}
-                  </span>
-                ))}
-              </div>
+          <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-600 flex-wrap pt-1">
+            <span className="flex items-center gap-1.5 font-semibold bg-white/90 border border-red-100 px-3 py-1.5 rounded-xl shadow-2xs">
+              <Calendar className="w-4 h-4 text-[#111827]" />
+              <span>{formattedDate}</span>
+            </span>
+            {data.location && (
+              <span className="flex items-center gap-1.5 font-semibold bg-white/90 border border-red-100 px-3 py-1.5 rounded-xl shadow-2xs">
+                <MapPin className="w-4 h-4 text-[#111827]" />
+                <span>{data.location}</span>
+              </span>
             )}
           </div>
         </div>
 
-        {/* Feature 1: Live Deliverables Pipeline Tracker */}
-        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+        {/* Section 1: Deliverables & Download Links */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/60 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
             <div>
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#2C8567]" />
-                <span>Post-Production Deliverables Progress</span>
+              <h3 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-[#111827]" />
+                <span>Photos & Films Delivery Tracker</span>
               </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Track your raw photo backups, 72h teaser reel, proofing gallery, wedding film, and album.
+              <p className="text-xs text-gray-500 mt-0.5 font-medium">
+                Real-time progress of your teaser, photo gallery, film edits, and album.
               </p>
             </div>
-            <div className="text-xs font-bold text-gray-700 bg-gray-100 px-3 py-1.5 rounded-full self-start sm:self-auto">
+            <div className="text-xs font-extrabold text-gray-800 bg-gray-100 px-3.5 py-1.5 rounded-full self-start sm:self-auto">
               {completedCount} of {totalDeliverables} Delivered ({progressPercent}%)
             </div>
           </div>
 
-          {/* Progress bar */}
-          <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+          {/* Progress Bar */}
+          <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden p-0.5">
             <div
-              className="bg-[#2C8567] h-2.5 rounded-full transition-all duration-700"
+              className="bg-[#111827] h-full rounded-full transition-all duration-700"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
 
-          {/* Milestones list */}
-          <div className="space-y-3 pt-2">
+          {/* Milestone Cards */}
+          <div className="space-y-3.5 pt-1">
             {data.deliverables.map((m) => {
               const isDone = m.status === 'completed';
               const isInProgress = m.status === 'in-progress';
-              const icon = MILESTONE_ICONS[m.id] || <Sparkles className="w-5 h-5 text-[#2C8567]" />;
+              const icon = MILESTONE_ICONS[m.id] || <Sparkles className="w-5 h-5 text-[#111827]" />;
 
               return (
                 <div
                   key={m.id}
-                  className={`p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  className={`p-4 sm:p-5 rounded-2xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     isDone
-                      ? 'bg-emerald-50/50 border-emerald-200'
+                      ? 'bg-emerald-50/40 shadow-xs'
                       : isInProgress
-                      ? 'bg-blue-50/40 border-blue-200'
-                      : 'bg-white border-gray-200/80'
+                      ? 'bg-red-50/40 shadow-xs'
+                      : 'bg-gray-50/70'
                   }`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3.5 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                         isDone
-                          ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                          ? 'bg-emerald-100 text-emerald-800'
                           : isInProgress
-                          ? 'bg-blue-100 border-blue-300 text-blue-800'
-                          : 'bg-gray-100 border-gray-200 text-gray-500'
+                          ? 'bg-red-100 text-[#111827]'
+                          : 'bg-white text-gray-400 shadow-2xs'
                       }`}
                     >
                       {icon}
                     </div>
 
-                    <div>
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4
-                          className={`text-sm font-bold ${
-                            isDone ? 'text-emerald-950 line-through opacity-80' : 'text-gray-900'
-                          }`}
-                        >
+                        <h4 className="text-sm font-extrabold text-gray-900 truncate">
                           {m.title}
                         </h4>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                             isDone
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              ? 'bg-emerald-100 text-emerald-800'
                               : isInProgress
-                              ? 'bg-blue-100 text-blue-800 border-blue-300'
-                              : 'bg-gray-100 text-gray-600 border-gray-200'
+                              ? 'bg-red-100 text-[#111827] animate-pulse'
+                              : 'bg-gray-200/80 text-gray-600'
                           }`}
                         >
-                          {isDone ? 'Completed ✅' : isInProgress ? 'In Editing / Review 🔄' : 'Scheduled ⏳'}
+                          {isDone ? 'Ready & Delivered ✅' : isInProgress ? 'Editing in Progress 🎬' : 'Scheduled ⏳'}
                         </span>
                       </div>
+                      {m.targetDays ? (
+                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                          Target: Day {m.targetDays}
+                        </p>
+                      ) : null}
                       {m.description && (
-                        <p className="text-xs text-gray-500 mt-0.5">{m.description}</p>
+                        <p className="text-xs text-gray-500 leading-relaxed font-medium">{m.description}</p>
                       )}
                     </div>
                   </div>
 
                   {/* Link action if available */}
-                  {m.link && (
+                  {m.link ? (
                     <a
                       href={m.link}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2C8567] hover:bg-[#236d54] text-white text-xs font-semibold shadow-2xs self-start sm:self-auto"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold shadow-xs shrink-0 transition-colors w-full sm:w-auto"
                     >
-                      <span>Open Link</span>
+                      <span>View & Download</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
+                  ) : (
+                    <span className="text-[11px] font-semibold text-gray-400 italic self-start sm:self-auto shrink-0">
+                      {isDone ? 'Files delivered directly' : 'Link will be posted once ready'}
+                    </span>
                   )}
                 </div>
               );
@@ -305,97 +323,133 @@ export default function ClientPortalPage({
           </div>
         </div>
 
-        {/* Feature 3: Payment Installment Schedule & Official Receipt */}
-        <div className="bg-white rounded-2xl border border-gray-200/90 p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+        {/* Section 2: Billing & Installment Receipts */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border-none space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
             <div>
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <IndianRupee className="w-4 h-4 text-[#2C8567]" />
-                <span>Payment Schedule & Receipts</span>
+              <h3 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-[#111827]" />
+                <span>Payment Summary & Installments</span>
               </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Official studio billing breakdown with transparent installment milestones.
+              <p className="text-xs text-gray-500 mt-0.5 font-medium">
+                Transparent studio billing milestones and official payment receipts.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <div className="flex items-center gap-2 text-xs font-bold flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSelectedInstallment(null);
+                  setInvoiceModalOpen(true);
+                }}
+                className="h-8 text-xs font-bold gap-1.5 rounded-xl border-gray-300 hover:bg-gray-50 cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#111827]" />
+                <span>Invoice / Receipt</span>
+              </Button>
+              <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800">
                 Paid: ₹{totalCollected.toLocaleString('en-IN')}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
-                Balance Due: ₹{remainingBalance.toLocaleString('en-IN')}
+              <span className="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white">
+                Balance: ₹{remainingBalance.toLocaleString('en-IN')}
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             {data.installments.map((inst, idx) => {
               const isPaid = inst.status === 'paid';
               return (
                 <div
                   key={inst.id}
-                  className={`p-4 rounded-xl border flex flex-col justify-between ${
-                    isPaid
-                      ? 'bg-emerald-50/40 border-emerald-200'
-                      : 'bg-white border-gray-200/80'
+                  className={`p-5 rounded-2xl flex flex-col justify-between space-y-4 ${
+                    isPaid ? 'bg-emerald-50/40 shadow-xs' : 'bg-gray-50/70 shadow-xs'
                   }`}
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                         Milestone {idx + 1}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                          isPaid
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                            : 'bg-amber-100 text-amber-800 border-amber-300'
+                        className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                          isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
                         }`}
                       >
                         {isPaid ? 'Received ✅' : 'Due ⏳'}
                       </span>
                     </div>
-                    <h5 className="font-bold text-gray-900 text-sm">{inst.name}</h5>
-                    <p className="text-xs text-gray-500">{inst.dueDate}</p>
-                    <p className="text-xl font-bold font-mono text-gray-900 pt-1">
+                    <h5 className="font-extrabold text-gray-900 text-sm">{inst.name}</h5>
+                    <p className="text-xs text-gray-500 font-medium">{inst.dueDate}</p>
+                    <p className="text-2xl font-black font-mono text-gray-900 pt-2">
                       ₹{inst.amount.toLocaleString('en-IN')}
                     </p>
                   </div>
 
                   {isPaid && inst.paidAt && (
-                    <p className="text-[11px] text-emerald-700 font-medium pt-2 border-t border-emerald-100/60 mt-3">
-                      Receipt on{' '}
-                      {new Date(inst.paidAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </p>
+                    <div className="pt-2 border-t border-emerald-100">
+                      <p className="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>
+                          Receipt on{' '}
+                          {new Date(inst.paidAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      </p>
+                    </div>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedInstallment(inst);
+                      setInvoiceModalOpen(true);
+                    }}
+                    className="text-[11px] font-bold text-[#111827] hover:underline flex items-center gap-1 pt-1 cursor-pointer"
+                  >
+                    <Receipt className="w-3 h-3 text-[#111827]" />
+                    <span>{isPaid ? 'View Payment Receipt' : 'View Installment Invoice'}</span>
+                  </button>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* Package Scope & Deliverables Details if available */}
+        {/* Section 3: Confirmed Package Details */}
         {data.packageDetails && (
-          <div className="bg-white rounded-2xl border border-gray-200/90 p-5 sm:p-6 shadow-xs space-y-3">
-            <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <Package className="w-4 h-4 text-[#2C8567]" />
-              <span>Confirmed Package Details</span>
+          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/60 space-y-3">
+            <h3 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-2">
+              <Package className="w-5 h-5 text-[#111827]" />
+              <span>Confirmed Package Scope</span>
             </h3>
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-100 text-xs text-gray-700 whitespace-pre-wrap leading-relaxed font-sans">
+            <div className="p-4 sm:p-5 rounded-2xl bg-gray-50 text-xs text-gray-700 whitespace-pre-wrap leading-relaxed font-sans font-medium border border-gray-100">
               {data.packageDetails}
             </div>
           </div>
         )}
 
-        {/* Footer Note */}
+        {/* Footer */}
         <footer className="text-center pt-6 text-xs text-gray-400 space-y-1">
-          <p>© {new Date().getFullYear()} Reelman Production. All rights reserved.</p>
+          <p className="font-semibold text-gray-500">© {new Date().getFullYear()} Reelman Production. All rights reserved.</p>
           <p>Cinematic Wedding Films & Photography • Dedicated to timeless memories</p>
         </footer>
       </main>
+
+      {/* Official Tax Invoice & Payment Receipt Modal */}
+      {data && (
+        <InvoiceModal
+          open={invoiceModalOpen}
+          onOpenChange={setInvoiceModalOpen}
+          client={data as unknown as Client}
+          installment={selectedInstallment}
+        />
+      )}
     </div>
   );
 }

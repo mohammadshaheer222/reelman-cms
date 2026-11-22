@@ -23,8 +23,8 @@ export function Switch({
       disabled={disabled}
       onClick={() => !disabled && onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2',
-        checked ? 'bg-[#2C8567]' : 'bg-gray-200',
+        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2',
+        checked ? 'bg-[#111827]' : 'bg-gray-200',
         disabled && 'cursor-not-allowed opacity-50',
         className
       )}

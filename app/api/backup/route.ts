@@ -16,13 +16,6 @@ export async function GET(request: NextRequest) {
 
     const collections = await db.listCollections().toArray();
 
-    const backupData: Record<string, unknown> = {
-      exportedAt: new Date().toISOString(),
-      database: db.databaseName,
-      collections: {},
-      summary: {},
-    };
-
     const collMap: Record<string, unknown[]> = {};
     const summaryMap: Record<string, number> = {};
 
@@ -44,8 +37,39 @@ export async function GET(request: NextRequest) {
       summaryMap[name] = docs.length;
     }
 
-    backupData.collections = collMap;
-    backupData.summary = summaryMap;
+    // Build human-readable client report so users can easily understand client records
+    const rawClients = (collMap['clients'] || []) as Array<Record<string, any>>;
+    const rawStatuses = (collMap['statuses'] || []) as Array<Record<string, any>>;
+    const statusMap = new Map(rawStatuses.map((s) => [String(s._id), s.name]));
+
+    const readableClients = rawClients.map((c) => {
+      const statusName = statusMap.get(String(c.status)) || 'Lead';
+      const balance = Math.max(0, (c.workPrice || 0) - (c.advancePaid || 0));
+      return {
+        clientName: c.name || 'Unnamed Client',
+        phoneNumber: c.phone || 'No phone',
+        currentStage: statusName,
+        eventDate: c.date ? new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set',
+        location: c.district ? `${c.district} (${c.location || 'Venue not specified'})` : (c.location || 'Not set'),
+        packageRate: `₹${(c.workPrice || 0).toLocaleString('en-IN')}`,
+        advancePaid: `₹${(c.advancePaid || 0).toLocaleString('en-IN')}`,
+        remainingBalance: `₹${balance.toLocaleString('en-IN')}`,
+        paymentStatus: c.paymentStatus || (balance === 0 ? 'fully-paid' : c.advancePaid > 0 ? 'advance-received' : 'unpaid'),
+        inclusions: c.requirements || [],
+        deliverablesSummary: (c.deliverables || []).map((d: any) => `${d.title}: ${d.status === 'completed' ? 'Delivered' : d.status === 'in-progress' ? 'Editing' : 'Pending'}`).join(' | '),
+        latestNotes: (c.notes || []).map((n: any) => n.content).join('; '),
+      };
+    });
+
+    const backupData: Record<string, unknown> = {
+      title: 'Reelman Production - Client Records & Studio Backup',
+      exportedAt: new Date().toISOString(),
+      formattedExportDate: new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+      totalClientsCount: readableClients.length,
+      clientRecordsSummary: readableClients,
+      collections: collMap,
+      summary: summaryMap,
+    };
 
     const jsonStr = JSON.stringify(backupData, null, 2);
     const dateStr = new Date().toISOString().split('T')[0];
