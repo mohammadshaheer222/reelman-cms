@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Printer,
@@ -197,210 +198,20 @@ export function InvoiceModal({
     );
   };
 
-  // ROBUST PRINT / PDF ENGINE USING HIDDEN IFRAME
-  // Bypasses Radix UI fixed/overflow-hidden containment, ensuring 0% blank pages!
-  const handlePrint = () => {
-    const invoiceEl = invoiceRef.current;
-    if (!invoiceEl) {
-      toast.error('Invoice element not ready');
-      return;
-    }
-
-    const toastId = toast.loading('Preparing print-ready invoice...');
-
-    // Create an isolated hidden iframe
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.setAttribute('title', 'Invoice Print Preview');
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      toast.dismiss(toastId);
-      toast.error('Unable to create print document');
-      document.body.removeChild(iframe);
-      return;
-    }
-
-    // Clone element and strip no-print interactive elements
-    const clonedInvoice = invoiceEl.cloneNode(true) as HTMLElement;
-    clonedInvoice.querySelectorAll('.no-print').forEach((node) => node.remove());
-    clonedInvoice.style.padding = '0';
-    clonedInvoice.style.margin = '0';
-    clonedInvoice.style.border = 'none';
-    clonedInvoice.style.boxShadow = 'none';
-    clonedInvoice.style.maxWidth = '100%';
-    clonedInvoice.style.width = '100%';
-
-    const titleStr = `${docType}_${invoiceNo}_${clientName.replace(/\s+/g, '_')}`;
-
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html lang="en">
-        <head>
-          <meta charset="utf-8" />
-          <title>${titleStr}</title>
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 6mm 8mm;
-            }
-            * {
-              box-sizing: border-box;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-              color-adjust: exact !important;
-            }
-            html, body {
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #ffffff !important;
-              color: #0f172a !important;
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-              font-size: 10.5px;
-              line-height: 1.3;
-              height: auto !important;
-              max-height: 297mm !important;
-              overflow: hidden !important;
-            }
-            .invoice-wrapper {
-              width: 100%;
-              max-width: 100%;
-              margin: 0 auto;
-              padding: 0 !important;
-              background: #ffffff;
-              page-break-inside: avoid !important;
-              break-inside: avoid !important;
-              page-break-after: avoid !important;
-              break-after: avoid !important;
-              max-height: 280mm !important;
-              overflow: hidden !important;
-            }
-            .flex { display: flex; }
-            .items-center { align-items: center; }
-            .items-start { align-items: flex-start; }
-            .justify-between { justify-content: space-between; }
-            .justify-center { justify-content: center; }
-            .grid { display: grid; }
-            .grid-cols-2 { grid-template-columns: 1fr 1fr; }
-            .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-            .grid-cols-12 { grid-template-columns: repeat(12, 1fr); }
-            .col-span-2 { grid-column: span 2 / span 2; }
-            .col-span-4 { grid-column: span 4 / span 4; }
-            .col-span-6 { grid-column: span 6 / span 6; }
-            .col-span-8 { grid-column: span 8 / span 8; }
-            .gap-1 { gap: 3px; }
-            .gap-2 { gap: 6px; }
-            .gap-3 { gap: 8px; }
-            .gap-6 { gap: 16px; }
-            .space-y-0\\.5 > * + * { margin-top: 1.5px; }
-            .space-y-1 > * + * { margin-top: 2px; }
-            .space-y-2 > * + * { margin-top: 4px; }
-            .space-y-6 > * + * { margin-top: 10px !important; }
-            .p-8, .p-10 { padding: 0 !important; }
-
-            .border { border: 1px solid #cbd5e1; }
-            .border-b { border-bottom: 1px solid #cbd5e1; }
-            .border-t { border-top: 1px solid #cbd5e1; }
-            .divide-x > * + * { border-left: 1px solid #cbd5e1; }
-            .divide-y > * + * { border-top: 1px solid #cbd5e1; }
-            .border-gray-200 { border-color: #e2e8f0; }
-            .border-gray-300 { border-color: #cbd5e1; }
-            .divide-gray-200 > * + * { border-color: #e2e8f0; }
-            .divide-gray-300 > * + * { border-color: #cbd5e1; }
-
-            .bg-\\[\\#111827\\] { background-color: #111827 !important; color: #ffffff !important; }
-            .bg-gray-50 { background-color: #f8fafc !important; }
-            .bg-gray-50\\/50 { background-color: #f8fafc !important; }
-            .bg-gray-100 { background-color: #f1f5f9 !important; }
-            .bg-emerald-100 { background-color: #d1fae5 !important; }
-
-            .text-white { color: #ffffff !important; }
-            .text-gray-900 { color: #0f172a !important; }
-            .text-gray-700 { color: #334155 !important; }
-            .text-gray-600 { color: #475569 !important; }
-            .text-gray-500 { color: #64748b !important; }
-            .text-gray-400 { color: #94a3b8 !important; }
-            .text-gray-300 { color: #cbd5e1 !important; }
-            .text-emerald-700 { color: #047857 !important; }
-            .text-emerald-800 { color: #065f46 !important; }
-            .text-amber-800 { color: #92400e !important; }
-            .text-amber-900 { color: #78350f !important; }
-
-            .font-medium { font-weight: 500; }
-            .font-semibold { font-weight: 600; }
-            .font-bold { font-weight: 700; }
-            .font-extrabold { font-weight: 800; }
-            .font-black { font-weight: 900; }
-            .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-
-            .text-\\[7px\\] { font-size: 7px; line-height: 9px; }
-            .text-\\[9px\\] { font-size: 8.5px; line-height: 10px; }
-            .text-\\[10px\\] { font-size: 9.5px; line-height: 12px; }
-            .text-\\[11px\\] { font-size: 10.5px; line-height: 13px; }
-            .text-xs { font-size: 10.5px; line-height: 14px; }
-            .text-sm { font-size: 11.5px; line-height: 15px; }
-            .text-xl { font-size: 17px; line-height: 20px; }
-            .text-2xl { font-size: 19px; line-height: 22px; }
-
-            .uppercase { text-transform: uppercase; }
-            .text-center { text-align: center; }
-            .text-right { text-align: right; }
-            .tracking-tight { letter-spacing: -0.02em; }
-            .tracking-wider { letter-spacing: 0.05em; }
-            .tracking-widest { letter-spacing: 0.1em; }
-
-            .p-2 { padding: 5px 8px; }
-            .p-2\\.5 { padding: 6px 10px; }
-            .p-3 { padding: 7px 10px; }
-            .p-3\\.5 { padding: 8px 10px; }
-            .py-1 { padding-top: 3px; padding-bottom: 3px; }
-            .py-1\\.5 { padding-top: 4px; padding-bottom: 4px; }
-            .py-2 { padding-top: 5px; padding-bottom: 5px; }
-            .py-2\\.5 { padding-top: 6px; padding-bottom: 6px; }
-            .px-2 { padding-left: 6px; padding-right: 6px; }
-            .px-3 { padding-left: 10px; padding-right: 10px; }
-            .pb-1\\.5 { padding-bottom: 4px; }
-            .pb-2 { padding-bottom: 6px; }
-            .pt-1 { padding-top: 2px; }
-            .pt-6 { padding-top: 14px !important; }
-            .rounded-xs { border-radius: 2px; }
-            .shrink-0 { flex-shrink: 0; }
-            .shadow-xs, .shadow-md, .shadow-xl { box-shadow: none !important; }
-          </style>
-        </head>
-        <body>
-          <div class="invoice-wrapper">
-            ${clonedInvoice.innerHTML}
-          </div>
-        </body>
-      </html>
-    `);
-    doc.close();
-
-    toast.dismiss(toastId);
-
-    // Short timeout to guarantee styles apply before print execution
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } catch (err) {
-        console.error('Print failed:', err);
-      } finally {
-        setTimeout(() => {
-          if (document.body.contains(iframe)) {
-            document.body.removeChild(iframe);
-          }
-        }, 1200);
+  // Direct-to-portal print / PDF engine — 100% reliable on iPhone (iOS Safari), Android & Desktop
+  const handlePrint = async () => {
+    const toastId = toast.loading('Preparing invoice for print / PDF...');
+    try {
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        await document.fonts.ready;
       }
-    }, 400);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    } catch {
+      // ignore
+    } finally {
+      toast.dismiss(toastId);
+    }
+    window.print();
   };
 
   // WhatsApp Share Handler
@@ -414,7 +225,8 @@ export function InvoiceModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!w-[calc(100%-1rem)] sm:!w-full !max-w-4xl !max-h-[94dvh] !p-0 !flex !flex-col !overflow-hidden rounded-2xl shadow-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-[#111317]">
         {/* Top Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-gray-100 dark:border-neutral-800 bg-gray-50/70 dark:bg-[#14171d] shrink-0">
@@ -484,7 +296,7 @@ export function InvoiceModal({
               type="button"
               size="sm"
               onClick={handlePrint}
-              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-xl bg-[#111827] hover:bg-[#1f2937] text-white shadow-xs cursor-pointer"
+              className="h-8 px-3 text-xs font-bold gap-1.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white shadow-xs cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / Download PDF</span>
@@ -744,265 +556,373 @@ export function InvoiceModal({
 
         {/* Printable Canvas Container matching attached quotation layout */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/60 dark:bg-neutral-950 flex justify-center modal-scroll">
-          <div
-            ref={invoiceRef}
-            className="w-full max-w-[760px] bg-white text-gray-900 shadow-xl border border-gray-200/80 p-8 sm:p-10 space-y-6 font-sans text-xs"
-            style={{ color: '#0f172a' }}
-          >
-            {/* Header: Company Details (Clean, no logo) */}
-            <div className="flex items-start justify-between gap-6 pb-1">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight uppercase">
-                    {companyName}
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditing(true)}
-                    className="no-print opacity-40 hover:opacity-100 transition-opacity p-1 text-gray-500"
-                    title="Click to edit company name"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <p className="text-gray-600 font-medium leading-relaxed max-w-md">
-                  {companyAddress}
-                </p>
-                <p className="text-[11px] font-semibold text-gray-500 pt-0.5">
-                  GSTIN/UIN: {companyGstin}
-                </p>
-              </div>
-            </div>
-
-            {/* Document Title Banner */}
-            <div className="bg-[#111827] text-white py-1.5 px-3 text-center rounded-xs shadow-xs">
-              <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest">
-                {docType === 'INVOICE' ? 'TAX INVOICE / PAYMENT RECEIPT' : 'QUOTATION'}
-              </h2>
-            </div>
-
-            {/* 4-Box Metadata Table */}
-            <div className="border border-gray-300 text-xs">
-              <div className="grid grid-cols-2 divide-x divide-gray-300 border-b border-gray-300">
-                <div className="p-2">
-                  <span className="font-bold text-gray-600">
-                    {docType === 'INVOICE' ? 'Invoice No:' : 'Quotation No:'}
-                  </span>{' '}
-                  <span className="font-semibold text-gray-900">{invoiceNo}</span>
-                </div>
-                <div className="p-2">
-                  <span className="font-bold text-gray-600">
-                    {docType === 'INVOICE' ? 'Invoice Date:' : 'Quotation Date:'}
-                  </span>{' '}
-                  <span className="font-semibold text-gray-900">{invoiceDate}</span>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 divide-x divide-gray-300">
-                <div className="p-2">
-                  <span className="font-bold text-gray-600">Event Date:</span>{' '}
-                  <span className="font-semibold text-gray-900">
-                    {eventDate ? formatDate(eventDate) : 'TBD'}
-                  </span>
-                </div>
-                <div className="p-2">
-                  <span className="font-bold text-gray-600">Venue:</span>{' '}
-                  <span className="font-semibold text-gray-900">{venue}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* BILL TO Banner */}
-            <div className="space-y-1">
-              <div className="bg-[#111827] text-white py-1 px-3 rounded-xs font-bold text-[11px] uppercase tracking-wider flex items-center justify-between">
-                <span>BILL TO</span>
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  className="no-print opacity-60 hover:opacity-100 text-[10px] font-normal"
-                >
-                  Edit Name
-                </button>
-              </div>
-              <div className="p-2.5 border border-gray-300 rounded-xs space-y-0.5">
-                <p className="font-extrabold text-sm text-gray-900">{clientName}</p>
-                {clientPhone && (
-                  <p className="text-gray-600 text-xs font-medium">Contact: {clientPhone}</p>
-                )}
-                <p className="text-gray-500 text-[11px]">Location / Destination: {venue}</p>
-              </div>
-            </div>
-
-            {/* SERVICES / MENU SCOPE TABLE */}
-            <div className="space-y-1">
-              <div className="bg-[#111827] text-white py-1 px-3 rounded-xs font-bold text-[11px] uppercase tracking-wider text-center">
-                {scopeSectionTitle}
-              </div>
-              <div className="border border-gray-300 text-xs">
-                <div className="grid grid-cols-2 divide-x divide-gray-300 font-bold bg-gray-50 border-b border-gray-300 text-center py-1.5 uppercase text-[10px] tracking-wider text-gray-700">
-                  <div>{col1Header}</div>
-                  <div>{col2Header}</div>
-                </div>
-
-                <div className="grid grid-cols-2 divide-x divide-gray-300 divide-y-0">
-                  <div className="p-3 space-y-2">
-                    {col1Items.map((item, idx) => (
-                      <div key={idx}>
-                        <p className="font-bold text-gray-900 text-[11px]">{item.title}</p>
-                        <p className="text-gray-500 text-[10px]">{item.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="p-3 space-y-2">
-                    {col2Items.map((item, idx) => (
-                      <div key={idx}>
-                        <p className="font-bold text-gray-900 text-[11px]">{item.title}</p>
-                        <p className="text-gray-500 text-[10px]">{item.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Commercial Pricing Table */}
-            <div className="border border-gray-300 text-xs">
-              <div className="grid grid-cols-12 bg-gray-100 font-bold border-b border-gray-300 py-2 px-3 text-gray-700 uppercase text-[10px] tracking-wider">
-                <div className="col-span-6">Description</div>
-                <div className="col-span-2 text-center">Pax / Qty</div>
-                <div className="col-span-2 text-right">Rate (Rs.)</div>
-                <div className="col-span-2 text-right">Amount (Rs.)</div>
-              </div>
-
-              <div className="divide-y divide-gray-200">
-                {items.map((item) => (
-                  <div key={item.id} className="grid grid-cols-12 py-2.5 px-3">
-                    <div className="col-span-6 font-semibold text-gray-900">
-                      {item.description}
-                    </div>
-                    <div className="col-span-2 text-center font-mono">{item.qty}</div>
-                    <div className="col-span-2 text-right font-mono">
-                      {item.rate.toLocaleString('en-IN')}.00
-                    </div>
-                    <div className="col-span-2 text-right font-mono font-bold">
-                      {(item.qty * item.rate).toLocaleString('en-IN')}.00
-                    </div>
-                  </div>
-                ))}
-
-                <div className="grid grid-cols-12 py-2 px-3 bg-gray-50/50">
-                  <div className="col-span-8 text-right font-bold text-gray-700">SUBTOTAL</div>
-                  <div className="col-span-4 text-right font-mono font-bold">
-                    ₹{grandTotal.toLocaleString('en-IN')}.00
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-12 py-1.5 px-3">
-                  <div className="col-span-8 text-right font-medium text-gray-500">CGST (0%)</div>
-                  <div className="col-span-4 text-right font-mono text-gray-500">0.00</div>
-                </div>
-
-                <div className="grid grid-cols-12 py-1.5 px-3">
-                  <div className="col-span-8 text-right font-medium text-gray-500">SGST (0%)</div>
-                  <div className="col-span-4 text-right font-mono text-gray-500">0.00</div>
-                </div>
-
-                <div className="grid grid-cols-12 py-2 px-3 bg-gray-100 font-bold border-t border-gray-300 text-sm">
-                  <div className="col-span-8 text-right font-black uppercase text-gray-900">
-                    GRAND TOTAL
-                  </div>
-                  <div className="col-span-4 text-right font-mono font-black text-gray-900">
-                    ₹{grandTotal.toLocaleString('en-IN')}.00
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Installment Payment Summary Box */}
-            <div className="p-3.5 rounded-xs border border-gray-300 bg-gray-50 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold border-b border-gray-200 pb-1.5">
-                <span className="uppercase text-gray-700">
-                  Payment Breakdown: {installmentName}
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">
-                  Mode: {paymentMode}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div>
-                  <span className="text-[10px] text-gray-500 uppercase font-semibold">Total Package</span>
-                  <p className="font-mono font-bold text-gray-900">
-                    ₹{grandTotal.toLocaleString('en-IN')}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[10px] text-emerald-700 uppercase font-bold">Amount Paid Received</span>
-                  <p className="font-mono font-extrabold text-emerald-800">
-                    ₹{paidAmount.toLocaleString('en-IN')}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[10px] text-amber-800 uppercase font-bold">Balance Remaining</span>
-                  <p className="font-mono font-extrabold text-amber-900">
-                    ₹{balanceDue.toLocaleString('en-IN')}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* COMPANY'S BANK DETAILS TABLE */}
-            <div className="space-y-1">
-              <div className="bg-[#111827] text-white py-1 px-3 rounded-xs font-bold text-[11px] uppercase tracking-wider flex items-center justify-between">
-                <span>COMPANY&apos;S BANK DETAILS</span>
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  className="no-print opacity-60 hover:opacity-100 text-[10px] font-normal"
-                >
-                  Edit Bank Info
-                </button>
-              </div>
-              <div className="border border-gray-300 text-xs divide-y divide-gray-200">
-                <div className="grid grid-cols-12 py-1.5 px-3">
-                  <div className="col-span-4 font-bold text-gray-600">Account Holder:</div>
-                  <div className="col-span-8 font-semibold text-gray-900 uppercase">
-                    {accountHolder}
-                  </div>
-                </div>
-                <div className="grid grid-cols-12 py-1.5 px-3">
-                  <div className="col-span-4 font-bold text-gray-600">Bank Name:</div>
-                  <div className="col-span-8 font-semibold text-gray-900">{bankName}</div>
-                </div>
-                <div className="grid grid-cols-12 py-1.5 px-3">
-                  <div className="col-span-4 font-bold text-gray-600">Account Number:</div>
-                  <div className="col-span-8 font-mono font-bold text-gray-900">
-                    {accountNumber}
-                  </div>
-                </div>
-                <div className="grid grid-cols-12 py-1.5 px-3">
-                  <div className="col-span-4 font-bold text-gray-600">Branch & IFSC Code:</div>
-                  <div className="col-span-8 font-mono font-semibold text-gray-900">
-                    {branchAndIfsc}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Authorized Signatory Footer */}
-            <div className="pt-6 flex items-center justify-between text-gray-500 text-[11px]">
-              <div>
-                <p>Computer generated document, requires no physical signature.</p>
-                <p className="text-[10px] text-gray-400">For inquiries, contact your production manager.</p>
-              </div>
-              <div className="text-right">
-                <div className="h-9" />
-                <p className="font-bold text-gray-900 uppercase text-xs">For {companyName}</p>
-                <p className="text-[10px]">Authorized Signatory</p>
-              </div>
-            </div>
-          </div>
+          <InvoiceContent
+            companyName={companyName}
+            setIsEditing={setIsEditing}
+            companyAddress={companyAddress}
+            companyGstin={companyGstin}
+            docType={docType}
+            invoiceNo={invoiceNo}
+            invoiceDate={invoiceDate}
+            eventDate={eventDate}
+            venue={venue}
+            clientName={clientName}
+            clientPhone={clientPhone}
+            scopeSectionTitle={scopeSectionTitle}
+            col1Header={col1Header}
+            col2Header={col2Header}
+            col1Items={col1Items}
+            col2Items={col2Items}
+            items={items}
+            grandTotal={grandTotal}
+            installmentName={installmentName}
+            paymentMode={paymentMode}
+            paidAmount={paidAmount}
+            balanceDue={balanceDue}
+            accountHolder={accountHolder}
+            bankName={bankName}
+            accountNumber={accountNumber}
+            branchAndIfsc={branchAndIfsc}
+            isPrint={false}
+          />
         </div>
       </DialogContent>
     </Dialog>
+
+    {/* Direct-to-body print container portal: renders cleanly on iPhone (iOS Safari), Android & Desktop */}
+    {open &&
+      typeof document !== 'undefined' &&
+      createPortal(
+        <div id="invoice-print-root" className="hidden print:block">
+          <InvoiceContent
+            companyName={companyName}
+            setIsEditing={setIsEditing}
+            companyAddress={companyAddress}
+            companyGstin={companyGstin}
+            docType={docType}
+            invoiceNo={invoiceNo}
+            invoiceDate={invoiceDate}
+            eventDate={eventDate}
+            venue={venue}
+            clientName={clientName}
+            clientPhone={clientPhone}
+            scopeSectionTitle={scopeSectionTitle}
+            col1Header={col1Header}
+            col2Header={col2Header}
+            col1Items={col1Items}
+            col2Items={col2Items}
+            items={items}
+            grandTotal={grandTotal}
+            installmentName={installmentName}
+            paymentMode={paymentMode}
+            paidAmount={paidAmount}
+            balanceDue={balanceDue}
+            accountHolder={accountHolder}
+            bankName={bankName}
+            accountNumber={accountNumber}
+            branchAndIfsc={branchAndIfsc}
+            isPrint={true}
+          />
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+function InvoiceContent({
+  companyName,
+  setIsEditing,
+  companyAddress,
+  companyGstin,
+  docType,
+  invoiceNo,
+  invoiceDate,
+  eventDate,
+  venue,
+  clientName,
+  clientPhone,
+  scopeSectionTitle,
+  col1Header,
+  col2Header,
+  col1Items,
+  col2Items,
+  items,
+  grandTotal,
+  installmentName,
+  paymentMode,
+  paidAmount,
+  balanceDue,
+  accountHolder,
+  bankName,
+  accountNumber,
+  branchAndIfsc,
+  isPrint = false,
+}: any) {
+  return (
+    <div
+      className={`w-full max-w-[760px] bg-white text-gray-900 ${
+        isPrint ? 'p-8 space-y-6 mx-auto' : 'shadow-xl border border-gray-200/80 p-8 sm:p-10 space-y-6'
+      } font-sans text-xs`}
+      style={{ color: '#0f172a' }}
+    >
+      {/* Header: Company Details (Clean, no logo) */}
+      <div className="flex items-start justify-between gap-6 pb-1">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight uppercase">
+              {companyName}
+            </h1>
+            {!isPrint && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="no-print opacity-40 hover:opacity-100 transition-opacity p-1 text-gray-500 cursor-pointer"
+                title="Click to edit company name"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <p className="text-gray-600 font-medium leading-relaxed max-w-md">
+            {companyAddress}
+          </p>
+          <p className="text-[11px] font-semibold text-gray-500 pt-0.5">
+            GSTIN/UIN: {companyGstin}
+          </p>
+        </div>
+      </div>
+
+      {/* Document Title Banner */}
+      <div className="bg-[#111827] text-white py-1.5 px-3 text-center rounded-xs shadow-xs">
+        <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest">
+          {docType === 'INVOICE' ? 'TAX INVOICE / PAYMENT RECEIPT' : 'QUOTATION'}
+        </h2>
+      </div>
+
+      {/* 4-Box Metadata Table */}
+      <div className="border border-gray-300 text-xs">
+        <div className="grid grid-cols-2 divide-x divide-gray-300 border-b border-gray-300">
+          <div className="p-2">
+            <span className="font-bold text-gray-600">
+              {docType === 'INVOICE' ? 'Invoice No:' : 'Quotation No:'}
+            </span>{' '}
+            <span className="font-semibold text-gray-900">{invoiceNo}</span>
+          </div>
+          <div className="p-2">
+            <span className="font-bold text-gray-600">
+              {docType === 'INVOICE' ? 'Invoice Date:' : 'Quotation Date:'}
+            </span>{' '}
+            <span className="font-semibold text-gray-900">{invoiceDate}</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-gray-300">
+          <div className="p-2">
+            <span className="font-bold text-gray-600">Event Date:</span>{' '}
+            <span className="font-semibold text-gray-900">
+              {eventDate ? formatDate(eventDate) : 'TBD'}
+            </span>
+          </div>
+          <div className="p-2">
+            <span className="font-bold text-gray-600">Venue:</span>{' '}
+            <span className="font-semibold text-gray-900">{venue}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* BILL TO Banner */}
+      <div className="space-y-1">
+        <div className="bg-[#111827] text-white py-1 px-3 rounded-xs font-bold text-[11px] uppercase tracking-wider flex items-center justify-between">
+          <span>BILL TO</span>
+          {!isPrint && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="no-print opacity-60 hover:opacity-100 text-[10px] font-normal cursor-pointer"
+            >
+              Edit Name
+            </button>
+          )}
+        </div>
+        <div className="p-2.5 border border-gray-300 rounded-xs space-y-0.5">
+          <p className="font-extrabold text-sm text-gray-900">{clientName}</p>
+          {clientPhone && (
+            <p className="text-gray-600 text-xs font-medium">Contact: {clientPhone}</p>
+          )}
+          <p className="text-gray-500 text-[11px]">Location / Destination: {venue}</p>
+        </div>
+      </div>
+
+      {/* SERVICES / MENU SCOPE TABLE */}
+      <div className="space-y-1">
+        <div className="bg-[#111827] text-white py-1 px-3 rounded-xs font-bold text-[11px] uppercase tracking-wider text-center">
+          {scopeSectionTitle}
+        </div>
+        <div className="border border-gray-300 text-xs">
+          <div className="grid grid-cols-2 divide-x divide-gray-300 font-bold bg-gray-50 border-b border-gray-300 text-center py-1.5 uppercase text-[10px] tracking-wider text-gray-700">
+            <div>{col1Header}</div>
+            <div>{col2Header}</div>
+          </div>
+
+          <div className="grid grid-cols-2 divide-x divide-gray-300 divide-y-0">
+            <div className="p-3 space-y-2">
+              {col1Items.map((item: any, idx: number) => (
+                <div key={idx}>
+                  <p className="font-bold text-gray-900 text-[11px]">{item.title}</p>
+                  <p className="text-gray-500 text-[10px]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3 space-y-2">
+              {col2Items.map((item: any, idx: number) => (
+                <div key={idx}>
+                  <p className="font-bold text-gray-900 text-[11px]">{item.title}</p>
+                  <p className="text-gray-500 text-[10px]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Commercial Pricing Table */}
+      <div className="border border-gray-300 text-xs">
+        <div className="grid grid-cols-12 bg-gray-100 font-bold border-b border-gray-300 py-2 px-3 text-gray-700 uppercase text-[10px] tracking-wider">
+          <div className="col-span-6">Description</div>
+          <div className="col-span-2 text-center">Pax / Qty</div>
+          <div className="col-span-2 text-right">Rate (Rs.)</div>
+          <div className="col-span-2 text-right">Amount (Rs.)</div>
+        </div>
+
+        <div className="divide-y divide-gray-200">
+          {items.map((item: any) => (
+            <div key={item.id} className="grid grid-cols-12 py-2.5 px-3">
+              <div className="col-span-6 font-semibold text-gray-900">
+                {item.description}
+              </div>
+              <div className="col-span-2 text-center font-mono">{item.qty}</div>
+              <div className="col-span-2 text-right font-mono">
+                {item.rate.toLocaleString('en-IN')}.00
+              </div>
+              <div className="col-span-2 text-right font-mono font-bold">
+                {(item.qty * item.rate).toLocaleString('en-IN')}.00
+              </div>
+            </div>
+          ))}
+
+          <div className="grid grid-cols-12 py-2 px-3 bg-gray-50/50">
+            <div className="col-span-8 text-right font-bold text-gray-700">SUBTOTAL</div>
+            <div className="col-span-4 text-right font-mono font-bold">
+              ₹{grandTotal.toLocaleString('en-IN')}.00
+            </div>
+          </div>
+
+          <div className="grid grid-cols-12 py-1.5 px-3">
+            <div className="col-span-8 text-right font-medium text-gray-500">CGST (0%)</div>
+            <div className="col-span-4 text-right font-mono text-gray-500">0.00</div>
+          </div>
+
+          <div className="grid grid-cols-12 py-1.5 px-3">
+            <div className="col-span-8 text-right font-medium text-gray-500">SGST (0%)</div>
+            <div className="col-span-4 text-right font-mono text-gray-500">0.00</div>
+          </div>
+
+          <div className="grid grid-cols-12 py-2 px-3 bg-gray-100 font-bold border-t border-gray-300 text-sm">
+            <div className="col-span-8 text-right font-black uppercase text-gray-900">
+              GRAND TOTAL
+            </div>
+            <div className="col-span-4 text-right font-mono font-black text-gray-900">
+              ₹{grandTotal.toLocaleString('en-IN')}.00
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Installment Payment Summary Box */}
+      <div className="p-3.5 rounded-xs border border-gray-300 bg-gray-50 space-y-2">
+        <div className="flex items-center justify-between text-xs font-bold border-b border-gray-200 pb-1.5">
+          <span className="uppercase text-gray-700">
+            Payment Breakdown: {installmentName}
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">
+            Mode: {paymentMode}
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <span className="text-[10px] text-gray-500 uppercase font-semibold">Total Package</span>
+            <p className="font-mono font-bold text-gray-900">
+              ₹{grandTotal.toLocaleString('en-IN')}
+            </p>
+          </div>
+          <div>
+            <span className="text-[10px] text-emerald-700 uppercase font-bold">Amount Paid Received</span>
+            <p className="font-mono font-extrabold text-emerald-800">
+              ₹{paidAmount.toLocaleString('en-IN')}
+            </p>
+          </div>
+          <div>
+            <span className="text-[10px] text-amber-800 uppercase font-bold">Balance Remaining</span>
+            <p className="font-mono font-extrabold text-amber-900">
+              ₹{balanceDue.toLocaleString('en-IN')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* COMPANY'S BANK DETAILS TABLE */}
+      <div className="space-y-1">
+        <div className="bg-[#111827] text-white py-1 px-3 rounded-xs font-bold text-[11px] uppercase tracking-wider flex items-center justify-between">
+          <span>COMPANY&apos;S BANK DETAILS</span>
+          {!isPrint && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="no-print opacity-60 hover:opacity-100 text-[10px] font-normal cursor-pointer"
+            >
+              Edit Bank Info
+            </button>
+          )}
+        </div>
+        <div className="border border-gray-300 text-xs divide-y divide-gray-200">
+          <div className="grid grid-cols-12 py-1.5 px-3">
+            <div className="col-span-4 font-bold text-gray-600">Account Holder:</div>
+            <div className="col-span-8 font-semibold text-gray-900 uppercase">
+              {accountHolder}
+            </div>
+          </div>
+          <div className="grid grid-cols-12 py-1.5 px-3">
+            <div className="col-span-4 font-bold text-gray-600">Bank Name:</div>
+            <div className="col-span-8 font-semibold text-gray-900">{bankName}</div>
+          </div>
+          <div className="grid grid-cols-12 py-1.5 px-3">
+            <div className="col-span-4 font-bold text-gray-600">Account Number:</div>
+            <div className="col-span-8 font-mono font-bold text-gray-900">
+              {accountNumber}
+            </div>
+          </div>
+          <div className="grid grid-cols-12 py-1.5 px-3">
+            <div className="col-span-4 font-bold text-gray-600">Branch & IFSC Code:</div>
+            <div className="col-span-8 font-mono font-semibold text-gray-900">
+              {branchAndIfsc}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Authorized Signatory Footer */}
+      <div className="pt-6 flex items-center justify-between text-gray-500 text-[11px]">
+        <div>
+          <p>Computer generated document, requires no physical signature.</p>
+          <p className="text-[10px] text-gray-400">For inquiries, contact your production manager.</p>
+        </div>
+        <div className="text-right">
+          <div className="h-9" />
+          <p className="font-bold text-gray-900 uppercase text-xs">For {companyName}</p>
+          <p className="text-[10px]">Authorized Signatory</p>
+        </div>
+      </div>
+    </div>
   );
 }

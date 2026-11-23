@@ -258,7 +258,7 @@ export function CallNotepad({ isInline = false }: { isInline?: boolean; onClose?
               type="button"
               size="sm"
               onClick={() => handleCreateNote('general', '')}
-              className="h-8 px-3 text-xs font-bold bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs gap-1.5 cursor-pointer"
+              className="h-8 px-3 text-xs font-bold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New Note</span>

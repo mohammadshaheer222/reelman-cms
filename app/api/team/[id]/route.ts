@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 import { connectDB } from '@/lib/db';
 import User from '@/models/User';
 import { requireAdmin } from '@/lib/apiMiddleware';
@@ -20,8 +21,11 @@ export async function PATCH(
     await connectDB();
     const body = await request.json();
 
-    // Security: Disallow tampering with sensitive fields through general update
-    delete body.passwordHash;
+    // If new password is provided, securely hash it
+    if (body.password && typeof body.password === 'string' && body.password.trim().length >= 4) {
+      body.passwordHash = await bcrypt.hash(body.password.trim(), 12);
+    }
+
     delete body.password;
     delete body._id;
     delete body.__v;

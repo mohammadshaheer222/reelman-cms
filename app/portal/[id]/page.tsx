@@ -114,7 +114,7 @@ export default function ClientPortalPage({
                 'Hi Reelman Production! I am inquiring about my personalized client portal link.'
               )
             }
-            className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs rounded-xl shadow-xs gap-1.5 h-10 w-full font-bold cursor-pointer"
+            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs rounded-xl shadow-xs gap-1.5 h-10 w-full font-bold cursor-pointer"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Chat with Studio Team</span>
@@ -176,7 +176,7 @@ export default function ClientPortalPage({
                 `Hi Reelman Production! Inquiring about our wedding shoot project (${data.name}).`
               )
             }
-            className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs gap-1.5 h-9 px-3.5 rounded-xl shadow-xs font-bold cursor-pointer"
+            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs gap-1.5 h-9 px-3.5 rounded-xl shadow-xs font-bold cursor-pointer"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             <span>Chat with Studio</span>
@@ -185,11 +185,11 @@ export default function ClientPortalPage({
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* Welcome Hero Card with Warm Luxury Tinted Background */}
-        <div className="bg-gradient-to-br from-red-50/80 via-white to-rose-50/50 rounded-3xl p-6 sm:p-8 shadow-xs border border-red-100/70 space-y-4">
+        {/* Welcome Hero Card */}
+        <div className="bg-gradient-to-br from-white via-gray-50/50 to-slate-100/50 rounded-3xl p-6 sm:p-8 shadow-xs border border-gray-200/80 space-y-4">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-[#111827] text-xs font-bold">
-              <Heart className="w-3.5 h-3.5 fill-[#111827]" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--primary)]/10 text-[var(--primary)] text-xs font-bold border border-[var(--primary)]/20">
+              <Heart className="w-3.5 h-3.5 fill-[var(--primary)]" />
               <span>Wedding Production Journey</span>
             </span>
           </div>
@@ -204,13 +204,13 @@ export default function ClientPortalPage({
           </div>
 
           <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-600 flex-wrap pt-1">
-            <span className="flex items-center gap-1.5 font-semibold bg-white/90 border border-red-100 px-3 py-1.5 rounded-xl shadow-2xs">
-              <Calendar className="w-4 h-4 text-[#111827]" />
+            <span className="flex items-center gap-1.5 font-semibold bg-white border border-gray-200/80 px-3 py-1.5 rounded-xl shadow-2xs">
+              <Calendar className="w-4 h-4 text-[var(--primary)]" />
               <span>{formattedDate}</span>
             </span>
             {data.location && (
-              <span className="flex items-center gap-1.5 font-semibold bg-white/90 border border-red-100 px-3 py-1.5 rounded-xl shadow-2xs">
-                <MapPin className="w-4 h-4 text-[#111827]" />
+              <span className="flex items-center gap-1.5 font-semibold bg-white border border-gray-200/80 px-3 py-1.5 rounded-xl shadow-2xs">
+                <MapPin className="w-4 h-4 text-[var(--primary)]" />
                 <span>{data.location}</span>
               </span>
             )}
@@ -237,7 +237,7 @@ export default function ClientPortalPage({
           {/* Progress Bar */}
           <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden p-0.5">
             <div
-              className="bg-[#111827] h-full rounded-full transition-all duration-700"
+              className="bg-[var(--primary)] h-full rounded-full transition-all duration-700"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -307,7 +307,7 @@ export default function ClientPortalPage({
                       href={m.link}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold shadow-xs shrink-0 transition-colors w-full sm:w-auto"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold shadow-xs shrink-0 transition-opacity w-full sm:w-auto"
                     >
                       <span>View & Download</span>
                       <ExternalLink className="w-3.5 h-3.5" />

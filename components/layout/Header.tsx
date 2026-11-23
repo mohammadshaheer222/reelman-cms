@@ -50,7 +50,7 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
 
   return (
     <>
-      <header className="h-16 bg-white dark:bg-[#111317] border-b border-gray-100/90 dark:border-neutral-800/80 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-20 transition-all select-none">
+      <header className="h-16 shrink-0 w-full bg-white dark:bg-[#111317] border-b border-gray-100/90 dark:border-neutral-800/80 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-20 transition-all select-none">
         {/* Left: Mobile hamburger */}
         <div className="flex items-center gap-3">
           <button
@@ -123,13 +123,13 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
 
           {/* User Profile matching screenshot: "Hi, John Kuy" + round Avatar */}
           <div className="flex items-center gap-2.5 pl-1 sm:pl-2">
-            <span className="hidden sm:inline-block text-sm font-semibold text-gray-800 dark:text-neutral-100">
-              Hi, <span className="font-bold">{userName}</span>
+            <span suppressHydrationWarning className="hidden sm:inline-block text-sm font-semibold text-gray-800 dark:text-neutral-100">
+              Hi, <span suppressHydrationWarning className="font-bold">{userName}</span>
             </span>
 
             <Avatar className="h-9 w-9 rounded-full ring-2 ring-gray-100 dark:ring-neutral-800 cursor-pointer hover:ring-[#111827]/40 transition-all">
               <AvatarImage src="/avatar-user.png" alt={userName} />
-              <AvatarFallback className="bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 text-xs font-bold">
+              <AvatarFallback suppressHydrationWarning className="bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 text-xs font-bold">
                 {getInitials(userName)}
               </AvatarFallback>
             </Avatar>

@@ -1,6 +1,8 @@
+import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { ProgressBar } from '@/components/shared/ProgressBar';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -45,6 +47,9 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#fafbfc] dark:bg-[#0c0d0e] text-[#141414] dark:text-[#f3f4f6] font-sans antialiased selection:bg-red-500/15 selection:text-red-700 transition-colors duration-150">
         <ThemeProvider>
+          <Suspense fallback={null}>
+            <ProgressBar />
+          </Suspense>
           {children}
           <Toaster richColors position="top-right" />
         </ThemeProvider>

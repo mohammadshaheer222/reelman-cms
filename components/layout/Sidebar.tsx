@@ -52,7 +52,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const visibleNavItems = navItems.filter((item) => {
     if (!user) return true;
-    if (user.allowedNavItems && Array.isArray(user.allowedNavItems)) {
+    if (user.role === 'admin') return true;
+    if (user.allowedNavItems && Array.isArray(user.allowedNavItems) && user.allowedNavItems.length > 0) {
       return user.allowedNavItems.includes(item.href);
     }
     return true;
@@ -162,7 +163,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 className={cn(
                   'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all group',
                   active
-                    ? 'bg-[#111827] dark:bg-white text-white dark:text-[#111827] font-semibold shadow-xs'
+                    ? 'bg-[var(--primary)] text-white font-semibold shadow-xs'
                     : 'text-gray-600 dark:text-neutral-300 hover:bg-gray-50 dark:hover:bg-neutral-800/60 hover:text-gray-900 dark:hover:text-white'
                 )}
               >
@@ -191,15 +192,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className="flex items-center justify-between p-2 rounded-xl bg-gray-50/80 dark:bg-neutral-900/60">
             <div className="flex items-center gap-2.5 min-w-0">
               <Avatar className="h-8 w-8 rounded-full border border-gray-200 dark:border-neutral-700">
-                <AvatarFallback className="text-xs font-bold bg-[#111827] text-white">
+                <AvatarFallback suppressHydrationWarning className="text-xs font-bold bg-[#111827] text-white">
                   {user ? getInitials(user.name) : 'U'}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                <p suppressHydrationWarning className="text-xs font-bold text-gray-900 dark:text-white truncate">
                   {user?.name || 'John Kuy'}
                 </p>
-                <p className="text-[10px] text-gray-400 capitalize truncate">
+                <p suppressHydrationWarning className="text-[10px] text-gray-400 capitalize truncate">
                   {user?.role || 'Admin'}
                 </p>
               </div>

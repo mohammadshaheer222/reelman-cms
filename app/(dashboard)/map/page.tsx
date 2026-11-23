@@ -34,7 +34,7 @@ export default function MapPage() {
   return (
     <div className="space-y-6 w-full">
       {/* Header Banner matching other pages */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)] animate-fade-up">
         <div>
           <div className="flex items-center gap-1.5 mb-1">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#111827]">
@@ -51,7 +51,7 @@ export default function MapPage() {
 
         <Button
           onClick={() => setAddClientOpen(true)}
-          className="flex items-center gap-2 bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs px-4 py-2 font-semibold transition-all cursor-pointer self-start sm:self-auto"
+          className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs px-4 py-2 font-semibold transition-all cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Add Client</span>
@@ -59,16 +59,18 @@ export default function MapPage() {
       </div>
 
       {/* Main Map Tracker */}
-      {loading ? (
-        <CardLoadingSkeleton count={4} />
-      ) : (
-        <ClientMapTracker
-          clients={clients}
-          statuses={statuses}
-          onClientUpdated={() => refetch()}
-          onAddClient={() => setAddClientOpen(true)}
-        />
-      )}
+      <div className="animate-fade-up delay-75">
+        {loading ? (
+          <CardLoadingSkeleton count={4} />
+        ) : (
+          <ClientMapTracker
+            clients={clients}
+            statuses={statuses}
+            onClientUpdated={() => refetch()}
+            onAddClient={() => setAddClientOpen(true)}
+          />
+        )}
+      </div>
 
       {/* Quick Add Client Modal */}
       <QuickAddClient

@@ -1,6 +1,7 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Client, Status, StatusStat } from '@/types';
+import { REELMAN_MUTATION_EVENT } from '@/lib/events';
 
 interface UseClientsOptions {
   search?: string;
@@ -13,18 +14,51 @@ interface UseClientsOptions {
   district?: string;
 }
 
+interface ClientsCachePayload {
+  data: Client[];
+  total: number;
+  totalPages: number;
+  statusBreakdown?: StatusStat[];
+  totalClients?: number;
+  timestamp: number;
+}
+
+// Module-level in-memory cache for ultra-fast tab & page transitions (SWR)
+const clientsQueryCache = new Map<string, ClientsCachePayload>();
+let globalStatusesCache: Status[] | null = null;
+
 export function useClients(options: UseClientsOptions = {}) {
-  const [clients, setClients] = useState<Client[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [statusBreakdown, setStatusBreakdown] = useState<StatusStat[]>([]);
-  const [totalClientsCount, setTotalClientsCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = [
+    options.search || '',
+    options.status || '',
+    options.sort || '',
+    options.page || 1,
+    options.limit || 20,
+    options.archived ? 'true' : 'false',
+    options.paymentStatus || '',
+    options.district || '',
+  ].join(':');
+
+  const initialCached = clientsQueryCache.get(cacheKey);
+
+  const [clients, setClients] = useState<Client[]>(initialCached?.data || []);
+  const [total, setTotal] = useState(initialCached?.total || 0);
+  const [totalPages, setTotalPages] = useState(initialCached?.totalPages || 0);
+  const [statusBreakdown, setStatusBreakdown] = useState<StatusStat[]>(initialCached?.statusBreakdown || []);
+  const [totalClientsCount, setTotalClientsCount] = useState(initialCached?.totalClients || 0);
+  const [loading, setLoading] = useState(!initialCached);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchClients = useCallback(async () => {
-    setLoading(true);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  const fetchClients = useCallback(async (silent = false) => {
+    const cached = clientsQueryCache.get(cacheKey);
+    if (!silent && !cached) {
+      setLoading(true);
+    }
     setError(null);
+
     try {
       const params = new URLSearchParams();
       if (options.search) params.set('search', options.search);
@@ -36,22 +70,39 @@ export function useClients(options: UseClientsOptions = {}) {
       params.set('page', String(options.page || 1));
       params.set('limit', String(options.limit || 20));
 
-      const res = await fetch(`/api/clients?${params}`);
+      const res = await fetch(`/api/clients?${params}`, {
+        headers: {
+          'Cache-Control': 'max-age=5',
+        },
+      });
+
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
         throw new Error(errJson?.error || `Failed to fetch clients (HTTP ${res.status})`);
       }
 
       const json = await res.json();
-      setClients(json.data || []);
-      setTotal(json.total || 0);
-      setTotalPages(json.totalPages || 0);
-      if (Array.isArray(json.statusBreakdown)) {
-        setStatusBreakdown(json.statusBreakdown);
-      }
-      if (typeof json.totalClients === 'number') {
-        setTotalClientsCount(json.totalClients);
-      }
+      const list = json.data || [];
+      const totalCount = json.total || 0;
+      const pages = json.totalPages || 0;
+      const breakdown = Array.isArray(json.statusBreakdown) ? json.statusBreakdown : [];
+      const overallTotal = typeof json.totalClients === 'number' ? json.totalClients : 0;
+
+      // Save to memory cache for instantaneous reuse
+      clientsQueryCache.set(cacheKey, {
+        data: list,
+        total: totalCount,
+        totalPages: pages,
+        statusBreakdown: breakdown,
+        totalClients: overallTotal,
+        timestamp: Date.now(),
+      });
+
+      setClients(list);
+      setTotal(totalCount);
+      setTotalPages(pages);
+      if (breakdown.length > 0) setStatusBreakdown(breakdown);
+      if (overallTotal > 0) setTotalClientsCount(overallTotal);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to fetch clients';
       setError(msg);
@@ -60,6 +111,7 @@ export function useClients(options: UseClientsOptions = {}) {
       setLoading(false);
     }
   }, [
+    cacheKey,
     options.search,
     options.status,
     options.sort,
@@ -71,8 +123,22 @@ export function useClients(options: UseClientsOptions = {}) {
   ]);
 
   useEffect(() => {
-    fetchClients();
-  }, [fetchClients]);
+    const cached = clientsQueryCache.get(cacheKey);
+    // SWR: If cached, load immediately in 0ms and revalidate silently in background!
+    fetchClients(Boolean(cached));
+
+    const handleMutation = () => {
+      clientsQueryCache.clear();
+      fetchClients(true);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(REELMAN_MUTATION_EVENT, handleMutation);
+      return () => {
+        window.removeEventListener(REELMAN_MUTATION_EVENT, handleMutation);
+      };
+    }
+  }, [cacheKey, fetchClients]);
 
   return {
     clients,
@@ -82,15 +148,16 @@ export function useClients(options: UseClientsOptions = {}) {
     totalClientsCount,
     loading,
     error,
-    refetch: fetchClients,
+    refetch: () => fetchClients(false),
   };
 }
 
 export function useStatuses() {
-  const [statuses, setStatuses] = useState<Status[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [statuses, setStatuses] = useState<Status[]>(globalStatusesCache || []);
+  const [loading, setLoading] = useState(!globalStatusesCache);
 
   useEffect(() => {
+    // SWR: If already in memory, display immediately
     fetch('/api/statuses')
       .then(async (r) => {
         if (!r.ok) {
@@ -99,7 +166,11 @@ export function useStatuses() {
         }
         return r.json();
       })
-      .then((d) => setStatuses(d.data || []))
+      .then((d) => {
+        const list = d.data || [];
+        globalStatusesCache = list;
+        setStatuses(list);
+      })
       .catch((err) => console.error('useStatuses error:', err))
       .finally(() => setLoading(false));
   }, []);

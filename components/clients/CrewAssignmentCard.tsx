@@ -257,7 +257,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
           type="button"
           onClick={handleOpenModal}
           size="sm"
-          className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs cursor-pointer shrink-0"
+          className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           Assign Crew Member
@@ -501,7 +501,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
                     size="sm"
                     disabled={!customRoleInput.trim()}
                     onClick={handleAddCustomRole}
-                    className="absolute right-1 top-1 h-6 px-2 text-[10px] font-bold bg-[#111827] hover:bg-[#1f2937] text-white rounded cursor-pointer disabled:opacity-40"
+                    className="absolute right-1 top-1 h-6 px-2 text-[10px] font-bold bg-[var(--primary)] hover:opacity-90 text-white rounded cursor-pointer disabled:opacity-40"
                   >
                     + Add
                   </Button>
@@ -559,7 +559,7 @@ export function CrewAssignmentCard({ client, onUpdate }: CrewAssignmentCardProps
               size="sm"
               onClick={() => handleAssignCrew(false)}
               disabled={submitting}
-              className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold h-8 px-4 rounded-xl shadow-xs cursor-pointer"
+              className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold h-8 px-4 rounded-xl shadow-xs cursor-pointer"
             >
               {submitting ? 'Assigning...' : 'Confirm Assignment'}
             </Button>

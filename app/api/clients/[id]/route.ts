@@ -6,6 +6,7 @@ import Status from '@/models/Status';
 import Activity from '@/models/Activity';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { isValidObjectId, handleApiError } from '@/lib/apiError';
+import { invalidateCache } from '@/lib/serverCache';
 
 export async function GET(
   request: NextRequest,
@@ -133,6 +134,7 @@ export async function PATCH(
     }
 
     await client.save();
+    invalidateCache();
     const updated = await Client.findById(id)
       .populate('status', 'name color whatsappMessage')
       .populate('createdBy', 'name')
@@ -181,6 +183,8 @@ export async function DELETE(
         description: `Client "${client.name || 'Client'}" permanently deleted`,
       });
 
+      invalidateCache();
+
       return NextResponse.json({ message: 'Client permanently deleted successfully' });
     }
 
@@ -194,6 +198,8 @@ export async function DELETE(
       action: 'client_archived',
       description: 'Client archived',
     });
+
+    invalidateCache();
 
     return NextResponse.json({ message: 'Client archived successfully' });
   } catch (err: unknown) {

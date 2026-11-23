@@ -3,12 +3,26 @@ import { connectDB } from '@/lib/db';
 import Client from '@/models/Client';
 import Status from '@/models/Status';
 import { requireAuth } from '@/lib/apiMiddleware';
+import { getCached, setCached } from '@/lib/serverCache';
+
+const CACHE_KEY = 'dashboard:stats';
 
 export async function GET(request: NextRequest) {
   const { error } = await requireAuth(request);
   if (error) return error;
 
   try {
+    // 1. Instant response from in-memory cache if available (sub-millisecond)
+    const cached = getCached<Record<string, unknown>>(CACHE_KEY);
+    if (cached) {
+      return NextResponse.json(cached, {
+        headers: {
+          'Cache-Control': 'private, s-maxage=5, stale-while-revalidate=15',
+          'X-Cache': 'HIT',
+        },
+      });
+    }
+
     await connectDB();
 
     const [statuses, totalClients, archivedClients, revenueAgg, statusCountsAgg] =
@@ -88,7 +102,7 @@ export async function GET(request: NextRequest) {
       .reduce((acc, curr) => acc + curr.count, 0);
     const conversionRate = totalClients > 0 ? Math.round((nonLostClients / totalClients) * 100) : 0;
 
-    return NextResponse.json({
+    const result = {
       totalClients,
       activeClients: activeStat?.count || 0,
       pendingClients: pendingStat?.count || 0,
@@ -104,6 +118,16 @@ export async function GET(request: NextRequest) {
       averageAdvance,
       conversionRate,
       statusBreakdown,
+    };
+
+    // Cache on server for 10 seconds (invalidated immediately upon any client mutation)
+    setCached(CACHE_KEY, result, 10000);
+
+    return NextResponse.json(result, {
+      headers: {
+        'Cache-Control': 'private, s-maxage=5, stale-while-revalidate=15',
+        'X-Cache': 'MISS',
+      },
     });
   } catch (err) {
     console.error(err);

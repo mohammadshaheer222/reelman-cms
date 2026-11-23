@@ -178,7 +178,7 @@ export function WhatsAppModal({ open, onOpenChange, client }: WhatsAppModalProps
             type="button"
             size="sm"
             onClick={() => handleSend(true)}
-            className="flex-1 bg-[#111827] hover:bg-[#1f2937] text-white"
+            className="flex-1 bg-[var(--primary)] hover:opacity-90 text-white"
           >
             <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
             Open WhatsApp

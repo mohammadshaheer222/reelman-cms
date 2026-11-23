@@ -96,8 +96,8 @@ export function PackageBuilder({
   const [currentPage, setCurrentPage] = useState(0); // 0-7
   const [viewAll, setViewAll] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Default to 'editor' for easy, intuitive user editing, especially on mobile!
-  const [activeViewMode, setActiveViewMode] = useState<'editor' | 'canvas'>('editor');
+  // Default to 'canvas' for visual booklet preview
+  const [activeViewMode, setActiveViewMode] = useState<'editor' | 'canvas'>('canvas');
   const [activeEditorSection, setActiveEditorSection] = useState<'cover' | 'welcome' | 'pricing' | 'deliverables' | 'terms' | 'contact' | 'fonts' | 'client'>('cover');
   const [fontSearch, setFontSearch] = useState('');
   const [mounted, setMounted] = useState(false);
@@ -366,7 +366,7 @@ export function PackageBuilder({
             size="sm"
             onClick={handleSave}
             disabled={saving}
-            className="text-xs h-8 px-4 rounded-xl bg-[#111827] hover:bg-[#1f2937] text-white font-bold shadow-xs cursor-pointer"
+            className="text-xs h-8 px-4 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white font-bold shadow-xs cursor-pointer"
           >
             <Save className="w-3.5 h-3.5 mr-1.5" />
             {saving ? 'Saving...' : 'Save Package'}

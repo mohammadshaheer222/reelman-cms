@@ -1,15 +1,23 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { DashboardStats, Client } from '@/types';
+import { REELMAN_MUTATION_EVENT } from '@/lib/events';
+
+// In-memory module-level cache for instant 0ms mount (SWR)
+let memoryStats: DashboardStats | null = null;
+let memoryRecentClients: Client[] = [];
+let hasFetchedOnce = false;
 
 export function useDashboard() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [recentClients, setRecentClients] = useState<Client[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats | null>(memoryStats);
+  const [recentClients, setRecentClients] = useState<Client[]>(memoryRecentClients);
+  const [loading, setLoading] = useState<boolean>(!hasFetchedOnce && !memoryStats);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchDashboardData = useCallback(async () => {
-    setLoading(true);
+  const fetchDashboardData = useCallback(async (silent = false) => {
+    if (!silent && !memoryStats) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [statsRes, clientsRes] = await Promise.all([
@@ -19,7 +27,9 @@ export function useDashboard() {
 
       if (statsRes.ok) {
         const statsData = await statsRes.json();
-        setStats(statsData.data || statsData);
+        const nextStats = statsData.data || statsData;
+        memoryStats = nextStats;
+        setStats(nextStats);
       } else {
         const errJson = await statsRes.json().catch(() => null);
         console.warn('Dashboard stats error:', errJson?.error || statsRes.statusText);
@@ -27,8 +37,11 @@ export function useDashboard() {
 
       if (clientsRes.ok) {
         const clientsData = await clientsRes.json();
-        setRecentClients(clientsData.data || []);
+        const nextClients = clientsData.data || [];
+        memoryRecentClients = nextClients;
+        setRecentClients(nextClients);
       }
+      hasFetchedOnce = true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to fetch dashboard data';
       setError(msg);
@@ -39,7 +52,19 @@ export function useDashboard() {
   }, []);
 
   useEffect(() => {
-    fetchDashboardData();
+    // SWR: If data already exists, present immediately and revalidate in background
+    fetchDashboardData(Boolean(memoryStats));
+
+    const handleMutation = () => {
+      fetchDashboardData(true);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(REELMAN_MUTATION_EVENT, handleMutation);
+      return () => {
+        window.removeEventListener(REELMAN_MUTATION_EVENT, handleMutation);
+      };
+    }
   }, [fetchDashboardData]);
 
   return {
@@ -47,6 +72,6 @@ export function useDashboard() {
     recentClients,
     loading,
     error,
-    refetch: fetchDashboardData,
+    refetch: () => fetchDashboardData(false),
   };
 }

@@ -73,6 +73,36 @@ export default function TeamPage() {
   const [userNavItems, setUserNavItems] = useState<string[]>([]);
   const [savingAccess, setSavingAccess] = useState(false);
 
+  // Password reset modal
+  const [passwordUser, setPasswordUser] = useState<User | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  const handleSavePassword = async () => {
+    if (!passwordUser || !newPassword.trim()) return;
+    if (newPassword.trim().length < 4) {
+      toast.error('Password must be at least 4 characters');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const res = await fetch(`/api/team/${passwordUser._id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: newPassword.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update password');
+      toast.success(`Password updated for ${passwordUser.name}`);
+      setPasswordUser(null);
+      setNewPassword('');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error updating password');
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
   const handleOpenAccess = (member: User) => {
     setAccessUser(member);
     if (member.allowedNavItems && Array.isArray(member.allowedNavItems) && member.allowedNavItems.length > 0) {
@@ -223,7 +253,7 @@ export default function TeamPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-up">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">Team</h1>
           <p className="text-sm text-gray-500 dark:text-neutral-400 mt-1">
@@ -239,7 +269,7 @@ export default function TeamPage() {
       {loading ? (
         <TableLoadingSkeleton rows={5} cols={5} />
       ) : (
-        <div className="bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 overflow-hidden shadow-sm">
+        <div className="bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 overflow-hidden shadow-sm animate-fade-up delay-75">
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50/50">
@@ -317,17 +347,31 @@ export default function TeamPage() {
                     {formatDate(member.createdAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    {currentUser?._id !== member._id && (
+                    <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => setDeletingUser(member)}
-                        className="text-gray-400 hover:text-red-600 h-8 w-8"
-                        title="Remove member"
+                        onClick={() => {
+                          setPasswordUser(member);
+                          setNewPassword('');
+                        }}
+                        className="text-gray-400 hover:text-[#111827] h-8 w-8 cursor-pointer"
+                        title="Reset user password"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Lock className="w-3.5 h-3.5" />
                       </Button>
-                    )}
+                      {currentUser?._id !== member._id && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeletingUser(member)}
+                          className="text-gray-400 hover:text-red-600 h-8 w-8 cursor-pointer"
+                          title="Remove member"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -547,11 +591,72 @@ export default function TeamPage() {
               size="sm"
               onClick={handleSaveAccess}
               disabled={savingAccess}
-              className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-semibold px-4 rounded-xl shadow-xs cursor-pointer"
+              className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-semibold px-4 rounded-xl shadow-xs cursor-pointer"
             >
               {savingAccess ? 'Saving...' : 'Save Permissions'}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Password Reset Modal */}
+      <Dialog open={Boolean(passwordUser)} onOpenChange={(open) => !open && setPasswordUser(null)}>
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#111827]" />
+              Reset Password for {passwordUser?.name}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-gray-500">
+              Set a new login password for {passwordUser?.email}. They will be able to sign in immediately.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSavePassword();
+            }}
+            className="space-y-4 py-2"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="resetNewPass" className="text-xs font-semibold text-gray-700">New Password</Label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  id="resetNewPass"
+                  type="password"
+                  placeholder="Enter at least 4 characters..."
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="pl-9 text-xs rounded-xl"
+                  required
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 pt-2 border-t border-gray-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPasswordUser(null)}
+                disabled={savingPassword}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={savingPassword || !newPassword.trim()}
+                className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold px-4 rounded-xl shadow-xs cursor-pointer"
+              >
+                {savingPassword ? 'Updating...' : 'Set New Password'}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

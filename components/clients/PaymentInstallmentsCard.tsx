@@ -290,7 +290,7 @@ export function PaymentInstallmentsCard({
                   type="button"
                   size="sm"
                   onClick={handleOpenAddStage}
-                  className="h-8 text-xs font-semibold bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs cursor-pointer"
+                  className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   <span>Add Stage</span>
@@ -333,7 +333,7 @@ export function PaymentInstallmentsCard({
           </div>
           <div className="w-full bg-gray-100 dark:bg-neutral-800 rounded-full h-2.5 overflow-hidden">
             <div
-              className="h-2.5 rounded-full transition-all duration-500 bg-[#111827]"
+              className="h-2.5 rounded-full transition-all duration-500 bg-[var(--primary)]"
               style={{ width: `${percentCollected}%` }}
             />
           </div>
@@ -458,7 +458,7 @@ export function PaymentInstallmentsCard({
                         type="button"
                         size="sm"
                         onClick={() => handleSendReceipt(inst)}
-                        className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white gap-1 px-3 rounded-xl font-semibold shadow-xs cursor-pointer"
+                        className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white gap-1 px-3 rounded-xl font-semibold shadow-xs cursor-pointer"
                       >
                         <Receipt className="w-3.5 h-3.5" />
                         <span>Send WhatsApp</span>
@@ -470,7 +470,7 @@ export function PaymentInstallmentsCard({
                         type="button"
                         size="sm"
                         onClick={() => handleOpenMarkPaid(inst)}
-                        className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white px-3 font-semibold rounded-xl flex-1 justify-center shadow-xs cursor-pointer"
+                        className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 font-semibold rounded-xl flex-1 justify-center shadow-xs cursor-pointer"
                       >
                         Mark Paid ✅
                       </Button>
@@ -531,7 +531,7 @@ export function PaymentInstallmentsCard({
                     onClick={() => setPaymentMethod(method)}
                     className={`py-2 px-1 rounded-xl text-xs font-semibold uppercase border transition-all text-center cursor-pointer ${
                       paymentMethod === method
-                        ? 'bg-[#111827] text-white border-[#111827] shadow-xs'
+                        ? 'bg-[var(--primary)] text-white border-[var(--primary)] shadow-xs'
                         : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
                     }`}
                   >
@@ -557,7 +557,7 @@ export function PaymentInstallmentsCard({
               size="sm"
               onClick={handleConfirmMarkPaid}
               disabled={saving}
-              className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+              className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
             >
               Confirm Received ✅
             </Button>
@@ -622,7 +622,7 @@ export function PaymentInstallmentsCard({
                 type="submit"
                 size="sm"
                 disabled={saving}
-                className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
               >
                 {editingStageId ? 'Save Changes' : 'Add Stage'}
               </Button>

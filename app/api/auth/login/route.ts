@@ -35,26 +35,37 @@ export async function POST(request: NextRequest) {
     const email = parsed.data.email.toLowerCase().trim();
     const { password } = parsed.data;
 
-    const user = await User.findOne({ email, isActive: true });
-    if (!user || !(await user.comparePassword(password))) {
+    // Support all active accounts (matches true or missing isActive in legacy records)
+    const existingUser = await User.findOne({ email });
+    if (!existingUser) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
+    if (existingUser.isActive === false) {
+      return NextResponse.json({ error: 'Account has been deactivated. Please contact your administrator.' }, { status: 403 });
+    }
+
+    const user = existingUser;
+    if (!user.passwordHash || !(await user.comparePassword(password))) {
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
+    }
+
+    const cleanNavItems = user.allowedNavItems ? Array.from(user.allowedNavItems).map(String) : [];
     const token = await signToken({
       userId: user._id.toString(),
-      email: user.email,
-      role: user.role,
-      name: user.name,
-      allowedNavItems: user.allowedNavItems,
+      email: String(user.email),
+      role: String(user.role),
+      name: String(user.name),
+      allowedNavItems: cleanNavItems,
     });
 
     const response = NextResponse.json({
       user: {
-        _id: user._id,
+        _id: user._id.toString(),
         name: user.name,
         email: user.email,
         role: user.role,
-        allowedNavItems: user.allowedNavItems,
+        allowedNavItems: cleanNavItems,
       },
     });
 

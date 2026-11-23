@@ -333,7 +333,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                 setAddModalOpen(true);
               }}
               size="sm"
-              className="h-8 bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs cursor-pointer"
+              className="h-8 bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold gap-1.5 rounded-xl shadow-xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Book Shoot</span>
@@ -456,7 +456,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                         return (
                           <div
                             key={shoot._id}
-                            className="p-1 px-1.5 rounded-md text-[11px] font-semibold truncate flex items-center gap-1.5 border border-red-100 dark:border-red-900/30 bg-red-50/40 dark:bg-red-950/30 text-gray-900 dark:text-white"
+                            className="p-1 px-1.5 rounded-md text-[11px] font-semibold truncate flex items-center gap-1.5 border border-gray-200/80 dark:border-neutral-800 bg-gray-50/80 dark:bg-neutral-800/60 text-gray-900 dark:text-white"
                           >
                             <span
                               className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -482,7 +482,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                           e.stopPropagation();
                           handleBookOnDate(dateStr);
                         }}
-                        className="text-[10px] font-bold text-[#111827] bg-red-50 hover:bg-red-100 dark:bg-red-950/40 border border-red-200/80 px-2 py-0.5 rounded-full shadow-2xs flex items-center gap-0.5"
+                        className="text-[10px] font-bold text-[var(--primary)] bg-[var(--primary)]/10 hover:bg-[var(--primary)]/20 border border-[var(--primary)]/25 px-2 py-0.5 rounded-full shadow-2xs flex items-center gap-0.5"
                       >
                         <Plus className="w-2.5 h-2.5" />
                         <span>Book</span>
@@ -591,7 +591,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                         <Link href={`/clients/${event._id}`}>
                           <Button
                             size="sm"
-                            className="h-8 text-xs font-semibold bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs cursor-pointer"
+                            className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer"
                           >
                             <span>Open Lead</span>
                             <ArrowUpRight className="w-3 h-3 ml-1" />
@@ -624,7 +624,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
               setAddModalOpen(true);
             }}
             size="sm"
-            className="bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+            className="bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 mr-1" />
             <span>Add Event</span>
@@ -755,7 +755,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     if (d) handleBookOnDate(d);
                   }}
                   size="sm"
-                  className="mt-3 bg-[#111827] hover:bg-[#1f2937] text-white text-xs font-bold rounded-xl cursor-pointer"
+                  className="mt-3 bg-[var(--primary)] hover:opacity-90 text-white text-xs font-bold rounded-xl cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   Book Shoot on this Date
@@ -801,7 +801,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                     >
                       <Button
                         size="sm"
-                        className="h-7 text-xs bg-[#111827] hover:bg-[#1f2937] text-white px-3 rounded-lg cursor-pointer"
+                        className="h-7 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-lg cursor-pointer"
                       >
                         <Eye className="w-3 h-3 mr-1" />
                         View Lead
@@ -832,7 +832,7 @@ export function ShootCalendar({ onShootClick, onDateSelect, className }: ShootCa
                   setSelectedDayDate(null);
                   if (d) handleBookOnDate(d);
                 }}
-                className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-bold rounded-xl shadow-xs cursor-pointer"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-bold rounded-xl shadow-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 Add Another Shoot

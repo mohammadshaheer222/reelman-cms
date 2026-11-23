@@ -80,7 +80,7 @@ export function ClientCard({
     <>
       <div
         onClick={() => router.push(`/clients/${client._id}`)}
-        className="rounded-2xl border-none bg-white dark:bg-[#14171d] p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-all group flex flex-col justify-between cursor-pointer select-none"
+        className="rounded-2xl border border-gray-100/60 dark:border-neutral-800/60 bg-white dark:bg-[#14171d] p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.04)] card-hover group flex flex-col justify-between cursor-pointer select-none"
       >
         <div>
           {/* Top Row: Round Avatar + Name + Subtitle (Today 10:30PM) + Three Dots Menu */}

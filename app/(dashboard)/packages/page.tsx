@@ -82,7 +82,7 @@ export default function PackagesPage() {
   return (
     <div className="space-y-6">
       {/* Saved Packages Ribbon (No-print) */}
-      <div className="no-print bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-xs">
+      <div className="no-print bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-xs animate-fade-up">
         {/* Mobile View: Clean Select Dropdown (NO horizontal scroll) */}
         <div className="flex sm:hidden items-center gap-2 w-full">
           <div className="flex-1 min-w-0">
@@ -190,15 +190,17 @@ export default function PackagesPage() {
       </div>
 
       {/* Main Studio / Builder Component */}
-      <PackageBuilder
-        key={activePackage._id || activePackage.title}
-        initialData={activePackage}
-        clients={clients}
-        onSaved={(saved) => {
-          setActivePackage(saved);
-          fetchPackagesAndClients(false, saved._id);
-        }}
-      />
+      <div className="animate-fade-up delay-75">
+        <PackageBuilder
+          key={activePackage._id || activePackage.title}
+          initialData={activePackage}
+          clients={clients}
+          onSaved={(saved) => {
+            setActivePackage(saved);
+            fetchPackagesAndClients(false, saved._id);
+          }}
+        />
+      </div>
     </div>
   );
 }

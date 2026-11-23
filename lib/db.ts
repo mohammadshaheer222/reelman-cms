@@ -44,15 +44,15 @@ export async function connectDB() {
     return cached.conn;
   }
 
-  // Serverless-optimized connection options
+  // Serverless and cloud Atlas optimized connection options
   const opts: mongoose.ConnectOptions = {
     bufferCommands: false,
-    maxPoolSize: 10,
-    minPoolSize: 1,
+    maxPoolSize: 20,
+    minPoolSize: 2,
     serverSelectionTimeoutMS: 5000,
-    connectTimeoutMS: 10000,
-    socketTimeoutMS: 45000,
-    autoIndex: process.env.NODE_ENV !== 'production',
+    connectTimeoutMS: 8000,
+    socketTimeoutMS: 30000,
+    autoIndex: false, // Never block runtime queries checking Atlas indexes
   };
 
   cached.promise = mongoose.connect(MONGODB_URI, opts).then((m) => {

@@ -195,7 +195,7 @@ export function DeleteClientModal({
             type="checkbox"
             checked={isPermanent}
             onChange={(e) => setIsPermanent(e.target.checked)}
-            className="w-4 h-4 rounded text-[#111827] focus:ring-red-500 border-gray-300 dark:border-neutral-700 dark:bg-neutral-900 transition-all cursor-pointer accent-[#111827]"
+            className="w-4 h-4 rounded text-[var(--primary)] focus:ring-[var(--primary)] border-gray-300 dark:border-neutral-700 dark:bg-neutral-900 transition-all cursor-pointer accent-[var(--primary)]"
           />
           <div className="text-xs">
             <span className="font-semibold text-gray-800 dark:text-neutral-200">
@@ -225,7 +225,7 @@ export function DeleteClientModal({
             type="button"
             onClick={() => handleDelete()}
             disabled={loading}
-            className="rounded-xl text-xs font-bold px-4 h-10 bg-[#111827] hover:bg-[#1f2937] active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 transition-all"
+            className="rounded-xl text-xs font-bold px-4 h-10 bg-[var(--primary)] hover:opacity-90 active:scale-95 text-white flex items-center justify-center gap-1.5 shadow-md transition-all"
           >
             {loading ? (
               <>

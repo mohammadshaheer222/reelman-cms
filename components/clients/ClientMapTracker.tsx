@@ -566,7 +566,7 @@ export function ClientMapTracker({
                       <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                         {region.tag}
                       </span>
-                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white border border-gray-300 dark:border-neutral-700 dark:border-red-900/40">
+                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-gray-900 dark:text-white border border-gray-200 dark:border-neutral-700">
                         {regionShootsCount} Shoots
                       </span>
                     </div>

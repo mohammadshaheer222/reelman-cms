@@ -20,6 +20,7 @@ interface ClientFiltersProps {
   sort: string;
   onSortChange: (value: string) => void;
   statuses: Status[];
+  viewMode?: string;
   paymentStatus?: string;
   onPaymentStatusChange?: (value: string) => void;
   district?: string;
@@ -37,6 +38,7 @@ export function ClientFilters({
   sort,
   onSortChange,
   statuses,
+  viewMode,
 }: ClientFiltersProps) {
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,8 @@ export function ClientFilters({
         />
       </div>
 
-      {/* Action Controls Row: Status + Sort (Zero filter clutter) */}
+      {/* Action Controls Row: Status + Sort (Hidden on Kanban Board tab where columns already represent statuses) */}
+      {viewMode !== 'kanban' && (
       <div className="flex items-center gap-2 shrink-0">
         {/* Status Dropdown */}
         <div className="relative flex-1 sm:flex-initial" ref={statusRef}>
@@ -178,6 +181,7 @@ export function ClientFilters({
           </SelectContent>
         </Select>
       </div>
+      )}
     </div>
   );
 }

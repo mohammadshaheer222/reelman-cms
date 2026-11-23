@@ -397,9 +397,9 @@ export default function ClientProfilePage({
 
   if (loading) {
     return (
-      <div className="py-24 text-center space-y-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[#111827] mx-auto" />
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-3">
+        <Loader2 className="w-9 h-9 animate-spin text-[var(--primary)] mx-auto" />
+        <p className="text-xs font-bold text-gray-500 dark:text-neutral-400 uppercase tracking-wider">
           Loading client profile...
         </p>
       </div>
@@ -450,7 +450,7 @@ export default function ClientProfilePage({
   return (
     <div className="w-full max-w-full overflow-x-hidden min-w-0 space-y-5 pb-16 font-sans">
       {/* 1. Header Toolbar (Mobile-first, clean, intuitive UX) */}
-      <div className="bg-white dark:bg-[#14171d] p-4 sm:p-6 rounded-2xl shadow-xs border-none space-y-4">
+      <div className="bg-white dark:bg-[#14171d] p-4 sm:p-6 rounded-2xl shadow-xs border-none space-y-4 animate-fade-up">
         {/* Top: Breadcrumb & Booked Date */}
         <div className="flex items-center justify-between text-xs">
           <Button
@@ -560,7 +560,7 @@ export default function ClientProfilePage({
               setAdvanceInput(String(client.advancePaid || 0));
               setEditModalOpen(true);
             }}
-            className="h-10 px-3 sm:px-4 rounded-xl text-xs font-bold gap-1.5 bg-[#111827] hover:bg-[#1f2937] text-white shadow-xs flex-1 sm:flex-initial cursor-pointer"
+            className="h-10 px-3 sm:px-4 rounded-xl text-xs font-bold gap-1.5 bg-[var(--primary)] hover:opacity-90 text-white shadow-xs flex-1 sm:flex-initial cursor-pointer"
           >
             <Edit2 className="w-3.5 h-3.5 shrink-0" />
             <span>Edit Details</span>
@@ -605,7 +605,7 @@ export default function ClientProfilePage({
       </div>
 
       {/* 2. Key Information Cards Grid (Spacious, elegant, uncluttered) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 animate-fade-up delay-75">
         {/* Card 1: Shoot Date & Venue */}
         <div className="bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
@@ -746,7 +746,7 @@ export default function ClientProfilePage({
       )}
 
       {/* 4. Client Live Portal Quick-Share Pill */}
-      <div className="bg-white dark:bg-[#14171d] p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#14171d] p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-up delay-100">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-neutral-800 text-[#111827] dark:text-white flex items-center justify-center shrink-0">
             <Share2 className="w-4 h-4" />
@@ -797,7 +797,7 @@ export default function ClientProfilePage({
       </div>
 
       {/* 5. Clean, Modern Tabs (Zero horizontal scroll, responsive layout) */}
-      <Tabs defaultValue="deliverables" className="w-full space-y-4">
+      <Tabs defaultValue="deliverables" className="w-full space-y-4 animate-fade-up delay-150">
         <div className="w-full bg-white dark:bg-[#14171d] p-1.5 rounded-2xl shadow-xs">
           <TabsList className="bg-transparent p-0 grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-2 w-full h-auto">
             <TabsTrigger
@@ -901,7 +901,7 @@ export default function ClientProfilePage({
                   type="submit"
                   size="sm"
                   disabled={submittingNote || !newNote.trim()}
-                  className="bg-[#111827] hover:bg-[#1f2937] text-white font-semibold text-xs rounded-xl shadow-xs cursor-pointer"
+                  className="bg-[var(--primary)] hover:opacity-90 text-white font-semibold text-xs rounded-xl shadow-xs cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5 mr-1.5" />
                   {submittingNote ? 'Saving...' : 'Post Note'}
@@ -975,7 +975,7 @@ export default function ClientProfilePage({
                     type="button"
                     size="sm"
                     onClick={() => setEditingPackage(true)}
-                    className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+                    className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
                   >
                     <Edit2 className="w-3.5 h-3.5 mr-1" />
                     <span>Edit Scope</span>
@@ -1011,7 +1011,7 @@ export default function ClientProfilePage({
                     size="sm"
                     disabled={savingPackage}
                     onClick={handleSavePackage}
-                    className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+                    className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
                   >
                     {savingPackage ? 'Saving...' : 'Save Scope'}
                   </Button>
@@ -1206,7 +1206,7 @@ export default function ClientProfilePage({
                 type="submit"
                 size="sm"
                 disabled={savingEdit}
-                className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
               >
                 {savingEdit ? 'Saving...' : 'Save Changes'}
               </Button>

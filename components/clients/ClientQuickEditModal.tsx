@@ -323,7 +323,7 @@ export function ClientQuickEditModal({
             size="sm"
             onClick={handleSave}
             disabled={loading || (field === 'status' && !selectedStatusId)}
-            className="h-9 bg-[#111827] hover:bg-[#1f2937] text-white min-w-[80px]"
+            className="h-9 bg-[var(--primary)] hover:opacity-90 text-white min-w-[80px]"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save'}
           </Button>

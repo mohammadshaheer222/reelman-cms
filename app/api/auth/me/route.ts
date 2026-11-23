@@ -15,13 +15,18 @@ export async function GET(request: NextRequest) {
     }
 
     await connectDB();
-    const dbUser = await User.findById(user.userId).select('-passwordHash');
-    if (!dbUser || !dbUser.isActive) {
+    const dbUser = await User.findById(user.userId).select('-passwordHash').lean();
+    if (!dbUser || dbUser.isActive === false) {
       const response = NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       response.cookies.delete('auth-token');
       return response;
     }
-    return NextResponse.json({ user: dbUser });
+    const cleanUser = {
+      ...dbUser,
+      _id: dbUser._id.toString(),
+      allowedNavItems: dbUser.allowedNavItems ? Array.from(dbUser.allowedNavItems).map(String) : [],
+    };
+    return NextResponse.json({ user: cleanUser });
   } catch (err: unknown) {
     console.error('API /api/auth/me error:', err);
     const errMsg = err instanceof Error ? err.message : String(err);

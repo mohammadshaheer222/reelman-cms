@@ -126,7 +126,7 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full mt-2 bg-[#141414] hover:bg-black text-white rounded-xl font-semibold shadow-xs transition-all" disabled={loading}>
+              <Button type="submit" className="w-full mt-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl font-semibold shadow-xs transition-all cursor-pointer" disabled={loading}>
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />

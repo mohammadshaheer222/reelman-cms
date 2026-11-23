@@ -27,7 +27,8 @@ export default function MobileNav() {
 
   const visibleTabs = tabs.filter((tab) => {
     if (!user) return true;
-    if (user.allowedNavItems && Array.isArray(user.allowedNavItems)) {
+    if (user.role === 'admin') return true;
+    if (user.allowedNavItems && Array.isArray(user.allowedNavItems) && user.allowedNavItems.length > 0) {
       return user.allowedNavItems.includes(tab.href);
     }
     return true;
@@ -48,10 +49,10 @@ export default function MobileNav() {
                 active ? 'text-[#141414] dark:text-white font-bold' : 'text-gray-400 dark:text-neutral-500 hover:text-gray-700 dark:hover:text-neutral-300'
               )}
             >
-              <Icon className={cn('w-5 h-5 transition-transform', active ? 'text-[#111827] dark:text-red-400 scale-110' : '')} />
+              <Icon className={cn('w-5 h-5 transition-transform', active ? 'text-[var(--primary)] scale-110' : '')} />
               <span className="text-[11px] truncate max-w-[64px]">{tab.label}</span>
               {active && (
-                <span className="absolute top-1 w-1 h-1 rounded-full bg-[#111827] dark:bg-red-400" />
+                <span className="absolute top-1 w-1 h-1 rounded-full bg-[var(--primary)]" />
               )}
             </Link>
           );

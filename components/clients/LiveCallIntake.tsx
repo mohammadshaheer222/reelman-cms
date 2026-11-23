@@ -574,7 +574,7 @@ export function LiveCallIntake({
                 size="sm"
                 onClick={() => handleSave(false)}
                 disabled={submitting}
-                className="flex-1 sm:flex-none text-xs bg-[#111827] hover:bg-[#1f2937] text-white gap-1.5 h-9 shadow-xs rounded-xl font-semibold cursor-pointer"
+                className="flex-1 sm:flex-none text-xs bg-[var(--primary)] hover:opacity-90 text-white gap-1.5 h-9 shadow-xs rounded-xl font-semibold cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{submitting ? 'Saving Lead…' : 'Save Client'}</span>

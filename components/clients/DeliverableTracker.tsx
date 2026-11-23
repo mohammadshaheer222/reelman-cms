@@ -269,7 +269,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                 type="button"
                 onClick={handleLoadStandardMilestones}
                 disabled={saving}
-                className="text-xs font-semibold bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs cursor-pointer h-9 px-4"
+                className="text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer h-9 px-4"
               >
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                 <span>Load Standard 6 Milestones</span>
@@ -322,7 +322,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                     type="button"
                     size="sm"
                     onClick={handleOpenCreate}
-                    className="h-8 text-xs font-semibold bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs cursor-pointer"
+                    className="h-8 text-xs font-semibold bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" />
                     <span>Add Milestone</span>
@@ -333,7 +333,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
 
             <div className="w-full bg-gray-100 dark:bg-neutral-800 rounded-full h-2 overflow-hidden">
               <div
-                className="bg-[#111827] h-2 rounded-full transition-all duration-500 ease-out"
+                className="bg-[var(--primary)] h-2 rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -506,7 +506,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
                           type="button"
                           size="sm"
                           onClick={() => handleSaveLink(milestone.id)}
-                          className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl cursor-pointer"
+                          className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl cursor-pointer"
                         >
                           Save Link
                         </Button>
@@ -578,7 +578,7 @@ export function DeliverableTracker({ client, onUpdate, readOnly = false }: Deliv
               <Button
                 type="submit"
                 size="sm"
-                className="text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-semibold rounded-xl"
+                className="text-xs bg-[var(--primary)] hover:opacity-90 text-white font-semibold rounded-xl"
               >
                 {editingMilestoneId ? 'Save Changes' : 'Add Milestone'}
               </Button>

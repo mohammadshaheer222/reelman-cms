@@ -4,19 +4,19 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]/30 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/30 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] cursor-pointer',
   {
     variants: {
       variant: {
-        default: 'bg-[#111827] text-white hover:bg-[#1f2937] shadow-xs hover:shadow-sm font-semibold',
-        brand: 'bg-[#111827] text-white hover:bg-[#1f2937] shadow-xs hover:shadow-red-600/20',
+        default: 'bg-[var(--primary)] text-white hover:opacity-90 shadow-xs hover:shadow-sm font-semibold',
+        brand: 'bg-[var(--primary)] text-white hover:opacity-90 shadow-xs hover:shadow-sm',
         destructive: 'bg-red-700 text-white hover:bg-red-800 shadow-xs',
         outline: 'border border-gray-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-gray-50/80 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-white text-gray-700 dark:text-gray-200 shadow-2xs',
-        secondary: 'bg-gray-100 dark:bg-neutral-800 text-gray-900 dark:text-gray-100 hover:bg-gray-200/80 dark:hover:bg-neutral-700',
+        secondary: 'bg-[var(--secondary,#111827)] text-white hover:opacity-90 dark:bg-neutral-800 dark:text-gray-100',
         ghost: 'hover:bg-gray-100/80 dark:hover:bg-neutral-800 hover:text-gray-900 dark:hover:text-white text-gray-700 dark:text-gray-300',
-        link: 'text-[#111827] dark:text-red-400 underline-offset-4 hover:underline',
-        pill: 'rounded-full bg-[#111827] text-white hover:bg-[#1f2937] shadow-xs',
-        pillBrand: 'rounded-full bg-[#111827] text-white hover:bg-[#1f2937] shadow-xs',
+        link: 'text-[var(--primary)] underline-offset-4 hover:underline',
+        pill: 'rounded-full bg-[var(--primary)] text-white hover:opacity-90 shadow-xs',
+        pillBrand: 'rounded-full bg-[var(--primary)] text-white hover:opacity-90 shadow-xs',
       },
       size: {
         default: 'h-9 px-4 py-2 text-xs sm:text-sm',

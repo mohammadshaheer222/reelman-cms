@@ -31,9 +31,9 @@ export default function DashboardPage() {
   const { stats, recentClients, loading, refetch } = useDashboard();
   const [activities, setActivities] = useState<Activity[]>([]);
 
-  // If user does not have permission to view Home, redirect immediately
+  // If user does not have permission to view Home, redirect immediately (admins always have access)
   const allowed = user?.allowedNavItems;
-  const isHomeBlocked = Boolean(user && Array.isArray(allowed) && allowed.length > 0 && !allowed.includes('/'));
+  const isHomeBlocked = Boolean(user && user.role !== 'admin' && Array.isArray(allowed) && allowed.length > 0 && !allowed.includes('/'));
 
   useEffect(() => {
     if (isHomeBlocked && allowed) {
@@ -61,32 +61,30 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6 pb-12 font-sans">
       {/* Top Banner / Studio Greeting */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl shadow-xs border-none">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
+      <div className="bg-white dark:bg-[#14171d] p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-100/70 dark:border-neutral-800/80 space-y-1 sm:space-y-1.5 animate-fade-up">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
             Dashboard
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 mt-1 font-medium leading-relaxed">
-            Welcome back, {user?.name || 'Producer'}. Here is your shoot schedule and payment overview.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
           <Button
             size="sm"
             onClick={() => setAddClientOpen(true)}
-            className="flex items-center gap-2 bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs px-4 h-9 font-bold transition-all cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs px-3 sm:px-4 h-8 sm:h-9 text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0"
           >
-            <Plus className="w-4 h-4 text-white" />
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
             <span>Add Lead</span>
           </Button>
         </div>
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 font-medium leading-relaxed">
+          Welcome back, {user?.name || 'Producer'}. Here is your shoot schedule and payment overview.
+        </p>
       </div>
 
       {/* 4 Clean Metric Cards (Spacious, uncrowded) */}
       {loading ? (
         <CardLoadingSkeleton count={4} />
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 animate-fade-up delay-75">
           <StatsCard
             title="Total Leads"
             value={stats?.totalClients ?? 0}
@@ -119,13 +117,17 @@ export default function DashboardPage() {
       )}
 
       {/* Status Graphs, Stage Counts & Studio Averages */}
-      <StatusAnalyticsWidget stats={stats} />
+      <div className="animate-fade-up delay-150">
+        <StatusAnalyticsWidget stats={stats} />
+      </div>
 
       {/* Actionable Payment Dues Widget */}
-      <PaymentsDueWidget />
+      <div className="animate-fade-up delay-200">
+        <PaymentsDueWidget />
+      </div>
 
       {/* Recent Inquiries & Activity Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 animate-fade-up delay-250">
         <RecentClients clients={recentClients} />
 
         {/* Recent Activity Card */}

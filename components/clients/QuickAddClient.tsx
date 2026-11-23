@@ -1067,7 +1067,7 @@ export function QuickAddClient({
                                 setNewCustomReq('');
                               }
                             }}
-                            className="h-8 px-2.5 text-xs bg-[#111827] hover:bg-[#1f2937] text-white shrink-0 font-medium disabled:opacity-50"
+                            className="h-8 px-2.5 text-xs bg-[var(--primary)] hover:opacity-90 text-white shrink-0 font-medium disabled:opacity-50"
                           >
                             <Plus className="w-3.5 h-3.5 mr-0.5" />
                             Add
@@ -1166,7 +1166,7 @@ export function QuickAddClient({
                     size="sm"
                     disabled={!customQuickService.trim()}
                     onClick={handleManualAddQuickService}
-                    className="absolute right-1 top-1 h-6.5 px-2.5 text-[11px] font-bold bg-[#111827] hover:bg-[#1f2937] text-white rounded-lg cursor-pointer disabled:opacity-40"
+                    className="absolute right-1 top-1 h-6.5 px-2.5 text-[11px] font-bold bg-[var(--primary)] hover:opacity-90 text-white rounded-lg cursor-pointer disabled:opacity-40"
                   >
                     + Add
                   </Button>
@@ -1239,7 +1239,7 @@ export function QuickAddClient({
                     size="sm"
                     disabled={!customCrewRoleInput.trim()}
                     onClick={handleManualAddCrewRole}
-                    className="absolute right-1 top-1 h-6.5 px-2.5 text-[11px] font-bold bg-[#111827] hover:bg-[#1f2937] text-white rounded-lg cursor-pointer disabled:opacity-40"
+                    className="absolute right-1 top-1 h-6.5 px-2.5 text-[11px] font-bold bg-[var(--primary)] hover:opacity-90 text-white rounded-lg cursor-pointer disabled:opacity-40"
                   >
                     + Add
                   </Button>
@@ -1457,7 +1457,7 @@ export function QuickAddClient({
               type="submit"
               size="sm"
               disabled={submitting}
-              className="h-9 bg-[#111827] hover:bg-[#1f2937] text-white font-semibold px-5 text-xs shadow-xs rounded-xl transition-all cursor-pointer"
+              className="h-9 bg-[var(--primary)] hover:opacity-90 text-white font-semibold px-5 text-xs shadow-xs rounded-xl transition-all cursor-pointer"
             >
               {submitting ? 'Adding Lead…' : 'Add Lead'}
             </Button>

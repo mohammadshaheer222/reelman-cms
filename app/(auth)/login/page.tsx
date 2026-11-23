@@ -44,10 +44,10 @@ function LoginForm() {
         } catch {}
       }
 
-      // Determine landing page according to user permissions
+      // Determine landing page according to user permissions (admins always land on Home)
       let defaultPath = '/';
       const allowed = data.user?.allowedNavItems;
-      if (Array.isArray(allowed) && allowed.length > 0) {
+      if (data.user?.role !== 'admin' && Array.isArray(allowed) && allowed.length > 0) {
         if (!allowed.includes('/')) {
           defaultPath = allowed[0] || '/clients';
         }
@@ -62,8 +62,8 @@ function LoginForm() {
           ? redirectParam
           : defaultPath;
 
-      router.push(destination);
-      router.refresh();
+      // Perform full browser navigation so cookies and session state are cleanly initialized
+      window.location.href = destination;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed';
       toast.error(msg);
@@ -123,7 +123,7 @@ function LoginForm() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full mt-2 bg-[#141414] hover:bg-black text-white rounded-xl font-semibold shadow-xs transition-all" disabled={loading}>
+          <Button type="submit" className="w-full mt-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl font-semibold shadow-xs transition-all cursor-pointer" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

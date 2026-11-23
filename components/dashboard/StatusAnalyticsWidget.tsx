@@ -116,33 +116,82 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
         </div>
       </div>
 
-      {/* Visual Multi-Segment Status Distribution Graph */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-gray-600 dark:text-neutral-400">
-          <span>Overall Stage Distribution</span>
-          <span className="text-gray-400 font-normal">
-            Total {totalClients} {totalClients === 1 ? 'Client' : 'Clients'}
-          </span>
+      {/* Visual Multi-Segment Status Distribution Graph (Elevated Luxury Design) */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-neutral-800/40 border border-gray-100 dark:border-neutral-800/80 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-[var(--primary)]/10 text-[var(--primary)] flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white tracking-tight">
+                Overall Stage Distribution
+              </h4>
+              <p className="text-[11px] text-gray-400 font-medium hidden sm:block">
+                Pipeline spread across active workflow stages
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white dark:bg-neutral-800 text-gray-700 dark:text-neutral-200 border border-gray-200/80 dark:border-neutral-700/80 shadow-2xs">
+              <Users className="w-3.5 h-3.5 text-gray-400" />
+              <span>
+                Total {totalClients} {totalClients === 1 ? 'Client' : 'Clients'}
+              </span>
+            </span>
+          </div>
         </div>
 
         {/* Multi-Segment Color Bar */}
-        <div className="w-full h-3 rounded-full overflow-hidden flex bg-gray-100 dark:bg-neutral-800 shadow-inner">
-          {breakdown.length === 0 || totalClients === 0 ? (
-            <div className="w-full h-full bg-gray-200 dark:bg-neutral-700" />
-          ) : (
-            breakdown
-              .filter((s) => s.count > 0)
-              .map((s) => (
-                <div
-                  key={s._id}
-                  style={{
-                    width: `${s.percentage}%`,
-                    backgroundColor: s.color || '#111827',
-                  }}
-                  className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-500 hover:opacity-90 relative group"
-                  title={`${s.name}: ${s.count} clients (${s.percentage}%)`}
-                />
-              ))
+        <div className="space-y-2.5">
+          <div className="w-full h-4 sm:h-4.5 p-1 rounded-full flex gap-1 bg-white dark:bg-neutral-900 border border-gray-200/80 dark:border-neutral-700/80 shadow-inner overflow-hidden">
+            {breakdown.length === 0 || totalClients === 0 ? (
+              <div className="w-full h-full rounded-full bg-gray-100 dark:bg-neutral-800 flex items-center justify-center text-[10px] text-gray-400 font-medium">
+                No clients in pipeline
+              </div>
+            ) : (
+              breakdown
+                .filter((s) => s.count > 0)
+                .map((s) => (
+                  <div
+                    key={s._id}
+                    style={{
+                      width: `${s.percentage}%`,
+                      backgroundColor: s.color || 'var(--primary)',
+                    }}
+                    className="h-full rounded-full transition-all duration-700 ease-out hover:opacity-90 hover:scale-y-110 relative group cursor-pointer shadow-2xs"
+                    title={`${s.name}: ${s.count} clients (${s.percentage}%)`}
+                  />
+                ))
+            )}
+          </div>
+
+          {/* Interactive Legend Pills with Stage colors & percentages */}
+          {breakdown.some((s) => s.count > 0) && (
+            <div className="flex items-center flex-wrap gap-2 pt-0.5">
+              {breakdown
+                .filter((s) => s.count > 0)
+                .map((s) => {
+                  const color = s.color || 'var(--primary)';
+                  return (
+                    <Link
+                      key={s._id}
+                      href={`/clients?status=${encodeURIComponent(s.name)}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white dark:bg-neutral-800/90 border border-gray-200/80 dark:border-neutral-700/80 text-gray-700 dark:text-neutral-300 hover:border-gray-300 dark:hover:border-neutral-600 transition-all shadow-2xs group cursor-pointer"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0 shadow-xs ring-2 ring-white dark:ring-neutral-800"
+                        style={{ backgroundColor: color }}
+                      />
+                      <span className="font-bold text-gray-900 dark:text-white">{s.name}</span>
+                      <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-md bg-gray-100 dark:bg-neutral-700 text-gray-600 dark:text-neutral-300">
+                        {s.count} ({s.percentage}%)
+                      </span>
+                    </Link>
+                  );
+                })}
+            </div>
           )}
         </div>
       </div>
@@ -180,8 +229,8 @@ export function StatusAnalyticsWidget({ stats }: StatusAnalyticsWidgetProps) {
               </div>
 
               {/* Stage Average & Micro Progress Bar */}
-              <div className="mt-3 pt-2 border-t border-gray-100 dark:border-neutral-800/80 space-y-1">
-                <div className="w-full h-1 rounded-full bg-gray-200 dark:bg-neutral-700 overflow-hidden">
+              <div className="mt-3 pt-2 border-t border-gray-100 dark:border-neutral-800/80 space-y-1.5">
+                <div className="w-full h-1.5 rounded-full bg-gray-200/80 dark:bg-neutral-700/80 overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{

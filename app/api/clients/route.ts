@@ -8,6 +8,7 @@ import Activity from '@/models/Activity';
 import { requireAuth } from '@/lib/apiMiddleware';
 import { generateId } from '@/lib/utils';
 import { ensureDefaultStatuses } from '@/lib/defaultStatuses';
+import { invalidateCache } from '@/lib/serverCache';
 import { z } from 'zod';
 
 const createClientSchema = z.object({
@@ -106,6 +107,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
     const [clients, total] = await Promise.all([
       Client.find(query)
+        .select('-notes')
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -250,6 +252,8 @@ export async function POST(request: NextRequest) {
       action: 'client_created',
       description: `Client ${clientId} created`,
     });
+
+    invalidateCache();
 
     const populated = await Client.findById(client._id)
       .populate('status', 'name color whatsappMessage')

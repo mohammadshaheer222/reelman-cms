@@ -290,7 +290,7 @@ export default function LeadSettingsPage() {
           <Button
             size="sm"
             onClick={handleOpenAdd}
-            className="flex items-center gap-2 bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs px-4 h-9 font-bold cursor-pointer self-start sm:self-auto"
+            className="flex items-center gap-2 bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs px-4 h-9 font-bold cursor-pointer self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Add Stage</span>
@@ -427,7 +427,7 @@ export default function LeadSettingsPage() {
               type="submit"
               size="sm"
               disabled={reqSubmitting || !newReqInput.trim()}
-              className="h-9 text-xs bg-[#111827] hover:bg-[#1f2937] text-white font-bold gap-1 rounded-xl shadow-xs px-3.5 cursor-pointer shrink-0"
+              className="h-9 text-xs bg-[var(--primary)] hover:opacity-90 text-white font-bold gap-1 rounded-xl shadow-xs px-3.5 cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -581,7 +581,7 @@ export default function LeadSettingsPage() {
                 type="submit"
                 size="sm"
                 disabled={submitting}
-                className="bg-[#111827] hover:bg-[#1f2937] text-white rounded-xl shadow-xs font-bold cursor-pointer"
+                className="bg-[var(--primary)] hover:opacity-90 text-white rounded-xl shadow-xs font-bold cursor-pointer"
               >
                 {submitting ? 'Saving...' : editingStatus ? 'Update Stage' : 'Create Stage'}
               </Button>

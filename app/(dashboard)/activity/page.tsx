@@ -126,7 +126,7 @@ export default function ActivityPage() {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#14171d] p-5 sm:p-6 rounded-2xl border border-gray-100/90 dark:border-neutral-800 shadow-[0_2px_16px_rgba(0,0,0,0.03)] animate-fade-up">
         <div>
           <div className="flex items-center gap-1.5 mb-1">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#111827]">
@@ -153,7 +153,7 @@ export default function ActivityPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar animate-fade-up delay-75">
         <button
           type="button"
           onClick={() => setActiveFilter('all')}
@@ -201,16 +201,17 @@ export default function ActivityPage() {
       </div>
 
       {/* Activity Timeline List */}
-      {loading ? (
-        <CardLoadingSkeleton count={4} />
-      ) : filteredActivities.length === 0 ? (
-        <EmptyState
-          icon={ActivityIcon}
-          title="No activity recorded"
-          description="Studio updates, stage transitions, and payment notes will automatically show up here."
-        />
-      ) : (
-        <div className="bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-sm p-4 sm:p-6">
+      <div className="animate-fade-up delay-150">
+        {loading ? (
+          <CardLoadingSkeleton count={4} />
+        ) : filteredActivities.length === 0 ? (
+          <EmptyState
+            icon={ActivityIcon}
+            title="No activity recorded"
+            description="Studio updates, stage transitions, and payment notes will automatically show up here."
+          />
+        ) : (
+          <div className="bg-white dark:bg-[#14171d] rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-sm p-4 sm:p-6">
           <div className="divide-y divide-gray-100 dark:divide-neutral-800/80">
             {filteredActivities.map((act) => {
               const userObj = typeof act.userId === 'object' && act.userId !== null ? act.userId : null;
@@ -305,6 +306,7 @@ export default function ActivityPage() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

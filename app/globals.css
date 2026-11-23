@@ -183,13 +183,13 @@ html.dark [class*="hover:text-gray-900"]:hover:not([class*="dark:hover:text-"]) 
 /* Firefox: Thin primary-colored scrollbar on transparent track */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #111827 transparent;
+  scrollbar-color: var(--primary, #17AA5C) transparent;
 }
 
 html.dark *,
 .dark * {
   scrollbar-width: thin;
-  scrollbar-color: #4b5563 transparent;
+  scrollbar-color: var(--primary, #17AA5C) transparent;
 }
 
 /* WebKit / Chromium / Edge / Safari */
@@ -228,12 +228,12 @@ body::-webkit-scrollbar-track {
   padding: 0 !important;
 }
 
-/* Primary color #111827 scrollbar thumb across entire site */
+/* Primary color scrollbar thumb across entire site */
 ::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-thumb,
 html::-webkit-scrollbar-thumb,
 body::-webkit-scrollbar-thumb {
-  background-color: #111827 !important;
+  background-color: var(--primary, #17AA5C) !important;
   border-radius: 9999px !important;
   border: 1px solid transparent !important;
   background-clip: padding-box !important;
@@ -244,14 +244,16 @@ body::-webkit-scrollbar-thumb {
 *::-webkit-scrollbar-thumb:hover,
 html::-webkit-scrollbar-thumb:hover,
 body::-webkit-scrollbar-thumb:hover {
-  background-color: #1f2937 !important;
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 0.85;
 }
 
 ::-webkit-scrollbar-thumb:active,
 *::-webkit-scrollbar-thumb:active,
 html::-webkit-scrollbar-thumb:active,
 body::-webkit-scrollbar-thumb:active {
-  background-color: #030712 !important;
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 0.95;
 }
 
 /* Dark mode scrollbar thumb */
@@ -259,7 +261,8 @@ html.dark ::-webkit-scrollbar-thumb,
 .dark ::-webkit-scrollbar-thumb,
 html.dark *::-webkit-scrollbar-thumb,
 .dark *::-webkit-scrollbar-thumb {
-  background-color: #4b5563 !important;
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 0.9;
   border-radius: 9999px !important;
   border: 1px solid transparent !important;
   background-clip: padding-box !important;
@@ -269,14 +272,16 @@ html.dark ::-webkit-scrollbar-thumb:hover,
 .dark ::-webkit-scrollbar-thumb:hover,
 html.dark *::-webkit-scrollbar-thumb:hover,
 .dark *::-webkit-scrollbar-thumb:hover {
-  background-color: #6b7280 !important;
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 1;
 }
 
 html.dark ::-webkit-scrollbar-thumb:active,
 .dark ::-webkit-scrollbar-thumb:active,
 html.dark *::-webkit-scrollbar-thumb:active,
 .dark *::-webkit-scrollbar-thumb:active {
-  background-color: #9ca3af !important;
+  background-color: var(--primary, #17AA5C) !important;
+  opacity: 1;
 }
 
 /* Transparent corners */
@@ -469,12 +474,14 @@ html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover,
   --foreground: #141414;
   --card: #ffffff;
   --card-foreground: #141414;
-  --primary: #111827;
+  --primary: #17AA5C;
   --primary-foreground: #ffffff;
+  --secondary: #111827;
+  --secondary-foreground: #ffffff;
   --muted: #f3f4f6;
   --muted-foreground: #6b7280;
   --border: #f1f3f5;
-  --ring: #111827;
+  --ring: #17AA5C;
 }
 
 @theme {
@@ -486,6 +493,7 @@ html.dark .visible-horizontal-scrollbar::-webkit-scrollbar-thumb:hover,
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
   --color-black-muted: #1a1a1a;
   --color-black-soft: #111111;
   --color-white-soft: #fafbfc;
@@ -521,6 +529,242 @@ body {
   position: relative;
 }
 
+/* ─────────────────────────────────────────────
+   Premium Minimal Animation System
+   High-end, silky-smooth micro-interactions, spring curves, and view transitions
+   ───────────────────────────────────────────── */
+
+:root {
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+/* Page View Entry (Silky Smooth Fade & Lift) */
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Staggered Card & Section Fade-Up */
+@keyframes card-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: card-fade-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.delay-50 { animation-delay: 50ms; }
+.delay-75 { animation-delay: 75ms; }
+.delay-100 { animation-delay: 100ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-250 { animation-delay: 250ms; }
+
+/* Fade in scale (modals, popovers, dropdowns) */
+@keyframes fade-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-fade-scale {
+  animation: fade-scale-in 180ms var(--ease-spring) both;
+}
+
+/* Subtle staggered item fade-in */
+@keyframes item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-1 { animation: item-enter 220ms var(--ease-spring) 0ms both; }
+.stagger-2 { animation: item-enter 220ms var(--ease-spring) 40ms both; }
+.stagger-3 { animation: item-enter 220ms var(--ease-spring) 80ms both; }
+.stagger-4 { animation: item-enter 220ms var(--ease-spring) 120ms both; }
+.stagger-5 { animation: item-enter 220ms var(--ease-spring) 160ms both; }
+.stagger-6 { animation: item-enter 220ms var(--ease-spring) 200ms both; }
+
+/* Micro-interactions: Buttons & Interactive Elements */
+button,
+a,
+[role="button"],
+.btn-interactive {
+  transition: transform 160ms var(--ease-spring), opacity 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+button:active:not(:disabled),
+a:active:not(:disabled),
+[role="button"]:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Primary Button Subtle Lift & Glow on Hover */
+button.bg-\[\#111827\]:hover,
+a.bg-\[\#111827\]:hover,
+[role="button"].bg-\[\#111827\]:hover,
+.btn-primary:hover,
+.bg-primary:hover {
+  transform: translateY(-0.5px);
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.12);
+}
+
+/* Interactive Card & Tile Elevation */
+.card-hover,
+[data-card-interactive="true"] {
+  transition: transform 220ms var(--ease-spring), box-shadow 220ms var(--ease-spring), border-color 220ms ease;
+}
+
+.card-hover:hover,
+[data-card-interactive="true"]:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+}
+
+/* Subtle breathing pulse for live statuses */
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2.5s ease-in-out infinite;
+}
+
+/* Shimmer Loading Sweep */
+@keyframes shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(240, 242, 245, 0.6) 0%,
+    rgba(255, 255, 255, 0.9) 50%,
+    rgba(240, 242, 245, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s infinite linear;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(26, 30, 38, 0.6) 0%,
+    rgba(38, 44, 55, 0.9) 50%,
+    rgba(26, 30, 38, 0.6) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s infinite linear;
+}
+
+/* Badge entry pop */
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: badge-pop 180ms var(--ease-spring) both;
+}
+
+/* Respect User Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   Global Dynamic Primary Accent Rules
+   Binds all primary buttons, badges, tabs, and interactive controls to var(--primary)
+   ───────────────────────────────────────────── */
+button.bg-\[\#111827\],
+a.bg-\[\#111827\],
+[role="button"].bg-\[\#111827\],
+.btn-primary,
+.bg-primary,
+[data-accent="primary"] {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground, #ffffff) !important;
+}
+
+button.bg-\[\#111827\]:hover,
+a.bg-\[\#111827\]:hover,
+[role="button"].bg-\[\#111827\]:hover,
+.btn-primary:hover,
+.bg-primary:hover {
+  background-color: var(--primary) !important;
+  opacity: 0.9 !important;
+}
+
+/* Active tabs & pills with #111827 */
+[data-state="active"].data-\[state\=active\]\:bg-\[\#111827\],
+[data-state="active"].dark\:data-\[state\=active\]\:bg-white {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+/* Nav links with #111827 */
+nav a.bg-\[\#111827\],
+aside a.bg-\[\#111827\],
+nav a.dark\:bg-white.bg-\[\#111827\] {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
 .canva-editable:hover {
   background-color: rgba(17, 24, 39, 0.05);
   box-shadow: 0 0 0 1.5px rgba(17, 24, 39, 0.3);
@@ -534,7 +778,8 @@ body {
 }
 
 /* Screen mode: keep print portal off-screen but in DOM so fonts & images pre-render & decode */
-#print-root {
+#print-root,
+#invoice-print-root {
   position: fixed;
   top: 0;
   left: -99999px;
@@ -588,8 +833,8 @@ body {
     print-color-adjust: exact !important;
   }
 
-  /* When printing, hide all other elements in body so ONLY the print portal is rendered */
-  body > *:not(#print-root) {
+  /* When printing, hide all other elements in body so ONLY the print portals are rendered */
+  body > *:not(#print-root):not(#invoice-print-root) {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
@@ -599,8 +844,9 @@ body {
     padding: 0 !important;
   }
 
-  /* Show ONLY the print-root portal in normal document flow */
-  #print-root {
+  /* Show ONLY the print-root or invoice-print-root portal in normal document flow */
+  #print-root,
+  #invoice-print-root {
     display: block !important;
     visibility: visible !important;
     position: static !important;
@@ -611,13 +857,18 @@ body {
     height: auto !important;
     margin: 0 auto !important;
     padding: 0 !important;
-    background: transparent !important;
+    background: #ffffff !important;
     overflow: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     z-index: auto !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  #print-root:empty,
+  #invoice-print-root:empty {
+    display: none !important;
   }
 
   .print-only-container {

@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Client, PaymentInstallment, createDefaultInstallments } from '@/types';
 import { openWhatsApp } from '@/lib/whatsapp';
+import { notifyDataMutated, REELMAN_MUTATION_EVENT } from '@/lib/events';
 import { toast } from 'sonner';
 
 interface PendingPaymentItem {
@@ -22,11 +23,17 @@ interface PendingPaymentItem {
   daysDiff: number; // negative if overdue, positive if in future
 }
 
-export function PaymentsDueWidget() {
-  const [items, setItems] = useState<PendingPaymentItem[]>([]);
-  const [loading, setLoading] = useState(true);
+// In-memory module cache for instant mount (0ms)
+let memoryPaymentItems: PendingPaymentItem[] | null = null;
 
-  const fetchPendingPayments = async () => {
+export function PaymentsDueWidget() {
+  const [items, setItems] = useState<PendingPaymentItem[]>(memoryPaymentItems || []);
+  const [loading, setLoading] = useState(!memoryPaymentItems);
+
+  const fetchPendingPayments = async (silent = false) => {
+    if (!silent && !memoryPaymentItems) {
+      setLoading(true);
+    }
     try {
       const res = await fetch('/api/clients?limit=60');
       const json = await res.json();
@@ -89,6 +96,7 @@ export function PaymentsDueWidget() {
       });
 
       collectedItems.sort((a, b) => a.daysDiff - b.daysDiff);
+      memoryPaymentItems = collectedItems;
       setItems(collectedItems);
     } catch {
     } finally {
@@ -97,7 +105,18 @@ export function PaymentsDueWidget() {
   };
 
   useEffect(() => {
-    fetchPendingPayments();
+    fetchPendingPayments(Boolean(memoryPaymentItems));
+
+    const handleMutation = () => {
+      fetchPendingPayments(true);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener(REELMAN_MUTATION_EVENT, handleMutation);
+      return () => {
+        window.removeEventListener(REELMAN_MUTATION_EVENT, handleMutation);
+      };
+    }
   }, []);
 
   const totalDueThisMonth = items.reduce((sum, item) => sum + item.installment.amount, 0);
@@ -154,7 +173,8 @@ export function PaymentsDueWidget() {
       if (!res.ok) throw new Error('Update failed');
 
       toast.success(`Marked ₹${item.installment.amount.toLocaleString('en-IN')} as Paid ✅`);
-      fetchPendingPayments();
+      notifyDataMutated();
+      fetchPendingPayments(true);
     } catch {
       toast.error('Failed to mark installment paid');
     }
@@ -287,7 +307,7 @@ export function PaymentsDueWidget() {
                       type="button"
                       size="sm"
                       onClick={() => handleQuickMarkPaid(item)}
-                      className="h-8 text-xs bg-[#111827] hover:bg-[#1f2937] text-white px-3 rounded-xl font-bold shadow-xs cursor-pointer gap-1"
+                      className="h-8 text-xs bg-[var(--primary)] hover:opacity-90 text-white px-3 rounded-xl font-bold shadow-xs cursor-pointer gap-1"
                       title="Mark installment paid"
                     >
                       <Check className="w-3.5 h-3.5" />

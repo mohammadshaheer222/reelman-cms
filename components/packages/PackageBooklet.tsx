@@ -226,7 +226,7 @@ function EditableSpan({
           aria-label="Drag to reposition text"
           title="Drag to reposition anywhere"
           onPointerDown={handlePointerDown}
-          className="no-print absolute -top-8 left-1/2 -translate-x-1/2 z-50 w-7 h-7 rounded-full bg-[#111827] hover:bg-[#1f2937] text-white shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing font-sans select-none touch-none hover:scale-110 active:scale-95 transition-all"
+          className="no-print absolute -top-8 left-1/2 -translate-x-1/2 z-50 w-7 h-7 rounded-full bg-[var(--primary)] hover:opacity-90 text-white shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing font-sans select-none touch-none hover:scale-110 active:scale-95 transition-all"
         >
           <Move className="w-3.5 h-3.5 pointer-events-none" />
         </span>

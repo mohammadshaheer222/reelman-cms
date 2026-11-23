@@ -22,7 +22,16 @@ export interface TokenPayload {
 }
 
 export async function signToken(payload: TokenPayload): Promise<string> {
-  return await new SignJWT(payload as unknown as Record<string, unknown>)
+  const cleanPayload: Record<string, unknown> = {
+    userId: String(payload.userId),
+    email: String(payload.email),
+    role: String(payload.role),
+    name: String(payload.name),
+  };
+  if (payload.allowedNavItems) {
+    cleanPayload.allowedNavItems = Array.from(payload.allowedNavItems).map(String);
+  }
+  return await new SignJWT(cleanPayload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')

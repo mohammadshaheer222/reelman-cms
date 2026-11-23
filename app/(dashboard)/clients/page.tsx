@@ -20,7 +20,7 @@ export default function ClientsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [page, setPage] = useState(1);
 
-  // Restore user's preferred view mode from URL search param or localStorage
+  // Always default to board (kanban) view when opening or returning to Leads page
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -28,24 +28,18 @@ export default function ClientsPage() {
       const urlView = params.get('view') as ViewMode | null;
       if (urlView && ['kanban', 'grid', 'table', 'calendar', 'map'].includes(urlView)) {
         setViewMode(urlView);
-        localStorage.setItem('reelman_clients_view_mode', urlView);
-        return;
-      }
-
-      const saved = localStorage.getItem('reelman_clients_view_mode') as ViewMode | null;
-      if (saved && ['kanban', 'grid', 'table', 'calendar', 'map'].includes(saved)) {
-        setViewMode(saved);
-        return;
+      } else {
+        setViewMode('kanban');
       }
     } catch {
-      // Ignore localStorage access errors
+      // Default fallback
+      setViewMode('kanban');
     }
   }, []);
 
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     setViewMode(mode);
     try {
-      localStorage.setItem('reelman_clients_view_mode', mode);
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
         url.searchParams.set('view', mode);
@@ -71,7 +65,7 @@ export default function ClientsPage() {
 
   const { clients, total, totalPages, loading: clientsLoading, refetch } = useClients({
     search,
-    status: status === 'all' ? undefined : status,
+    status: viewMode === 'kanban' || status === 'all' ? undefined : status,
     sort,
     paymentStatus,
     district,
@@ -130,7 +124,7 @@ export default function ClientsPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* 1. Page Header: Title & Primary Actions on the same single line on mobile */}
-      <div className="flex items-center justify-between gap-2 w-full">
+      <div className="flex items-center justify-between gap-2 w-full animate-fade-up">
         <div className="flex items-center gap-2 min-w-0">
           <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight truncate">
             Leads
@@ -158,7 +152,7 @@ export default function ClientsPage() {
               setPreselectedStatusId(undefined);
               setAddClientOpen(true);
             }}
-            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[#111827] hover:bg-[#1f2937] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-1.5 h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Lead</span>
@@ -167,7 +161,7 @@ export default function ClientsPage() {
       </div>
 
       {/* 2. Controls Toolbar: View Switcher (Text only) + Filters Row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-[#14171d] p-2.5 sm:p-3 rounded-2xl shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-[#14171d] p-2.5 sm:p-3 rounded-2xl shadow-xs animate-fade-up delay-75">
         {/* View Switcher: Text only in exact order: Board, Cards, List, Calendar, Map */}
         <div className="flex items-center bg-gray-100/90 dark:bg-neutral-800/80 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
           <button
@@ -246,6 +240,7 @@ export default function ClientsPage() {
               setPage(1);
             }}
             statuses={statuses}
+            viewMode={viewMode}
             paymentStatus={paymentStatus}
             onPaymentStatusChange={(p) => {
               setPaymentStatus(p);
@@ -275,29 +270,31 @@ export default function ClientsPage() {
       </div>
 
       {/* 3. Content View */}
-      {loading ? (
-        <CardLoadingSkeleton count={6} />
-      ) : (
-        <ClientList
-          clients={clients}
-          total={total}
-          totalPages={totalPages}
-          page={page}
-          statuses={statuses}
-          viewMode={viewMode}
-          onViewModeChange={handleViewModeChange}
-          onPageChange={setPage}
-          onAddClient={() => {
-            setPreselectedStatusId(undefined);
-            setAddClientOpen(true);
-          }}
-          onAddClientForStatus={handleAddClientForStatus}
-          sort={sort}
-          search={search}
-          paymentStatus={paymentStatus}
-          district={district}
-        />
-      )}
+      <div className="animate-fade-up delay-150">
+        {loading ? (
+          <CardLoadingSkeleton count={6} />
+        ) : (
+          <ClientList
+            clients={clients}
+            total={total}
+            totalPages={totalPages}
+            page={page}
+            statuses={statuses}
+            viewMode={viewMode}
+            onViewModeChange={handleViewModeChange}
+            onPageChange={setPage}
+            onAddClient={() => {
+              setPreselectedStatusId(undefined);
+              setAddClientOpen(true);
+            }}
+            onAddClientForStatus={handleAddClientForStatus}
+            sort={sort}
+            search={search}
+            paymentStatus={paymentStatus}
+            district={district}
+          />
+        )}
+      </div>
 
       {/* Quick Add Client Dialog */}
       <QuickAddClient

@@ -15,26 +15,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        return cached ? JSON.parse(cached) : null;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
-
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      // If we already have a cached user, we don't need to block UI with a full-screen loader
-      return !localStorage.getItem(CACHE_KEY);
-    }
-    return true;
-  });
-
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const isRedirectingRef = useRef(false);
 
   const redirectToLogin = useCallback((expired = true) => {
@@ -122,8 +104,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [redirectToLogin]);
 
-  // Check auth on mount
+  // Check auth on mount: load cached session immediately, then verify with server
   useEffect(() => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        setUser(parsed);
+        setLoading(false);
+      }
+    } catch {
+      // ignore
+    }
     fetchUser();
   }, [fetchUser]);
 
