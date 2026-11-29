@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Menu, Bell, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Menu, Bell, CheckCircle2, Clock, AlertCircle, Sparkles } from 'lucide-react';
 import { QuickAddClient } from '@/components/clients/QuickAddClient';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
@@ -64,6 +64,15 @@ export default function Header({ onOpenMobileNav }: HeaderProps) {
 
         {/* Right: Notifications, User Greeting & Avatar */}
         <div className="flex items-center gap-2 sm:gap-4">
+          {/* AI Assistant Quick Access */}
+          <Link
+            href="/chat"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700/80 text-gray-800 dark:text-neutral-100 text-xs font-semibold transition-all shadow-2xs group"
+            title="Open AI Business Assistant"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-indigo-500 group-hover:scale-110 transition-transform" />
+            <span className="hidden sm:inline">Ask AI</span>
+          </Link>
 
           {/* Functional Notification Bell with Dropdown */}
           <DropdownMenu onOpenChange={(open) => {

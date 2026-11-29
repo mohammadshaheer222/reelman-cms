@@ -1,18 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Camera, BookOpen, History, Settings, CalendarDays, NotebookPen, MapPin } from 'lucide-react';
+import { LayoutDashboard, Camera, BookOpen, History, Settings, CalendarDays, NotebookPen, MapPin, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
 const tabs = [
   { label: 'Home', href: '/', icon: LayoutDashboard },
+  { label: 'AI Chat', href: '/chat', icon: Sparkles },
   { label: 'Leads', href: '/clients', icon: Camera },
-  { label: 'Map', href: '/map', icon: MapPin },
   { label: 'Calendar', href: '/calendar', icon: CalendarDays },
-  { label: 'Notepad', href: '/notepad', icon: NotebookPen },
   { label: 'Packages', href: '/packages', icon: BookOpen },
-  { label: 'Activity', href: '/activity', icon: History },
   { label: 'Settings', href: '/settings', icon: Settings },
 ];
 

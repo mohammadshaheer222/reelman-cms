@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   LogOut,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
@@ -25,6 +26,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 export const navItems = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard, description: 'Overview and metrics' },
+  { label: 'AI Assistant', href: '/chat', icon: Sparkles, description: 'Intelligent CRM business assistant' },
   { label: 'Leads', href: '/clients', icon: Camera, description: 'Client bookings and stage tracking' },
   { label: 'Calendar', href: '/calendar', icon: CalendarDays, description: 'Shoot schedule and availability' },
   { label: 'Notepad', href: '/notepad', icon: NotebookPen, description: 'Quick scratchpad and call notes' },
