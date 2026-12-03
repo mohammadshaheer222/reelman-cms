@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Printer,
@@ -8,40 +8,37 @@ import {
   ChevronRight,
   Plus,
   Trash2,
-  Sparkles,
   Upload,
-  Check,
   Eye,
   Type,
-  Sliders,
-  DollarSign,
-  Palette,
+  Image as ImageIcon,
+  Layers,
+  UserCheck,
+  Undo2,
+  Redo2,
+  ZoomIn,
+  ZoomOut,
+  X,
+  Sparkles,
+  Copy,
   ArrowUp,
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  RotateCcw,
-  BookOpen,
-  UserCheck,
-  Phone,
-  Globe,
-  FileText,
+  Minus,
+  Check,
   Search,
-  CheckCircle2,
 } from 'lucide-react';
-import { PackageData, Client, TextStyleConfig } from '@/types';
+import { PackageData, Client, CanvasElement, BookletPageItem } from '@/types';
 import { DEFAULT_PACKAGE, DEFAULT_BOOKLET_PAGES } from '@/lib/defaultPackage';
-import { ALL_FONTS, FONT_WEIGHTS, FONT_SIZES, LUXURY_COLORS, ensureGoogleFontLoaded } from '@/lib/fonts';
+import { ALL_FONTS, ensureGoogleFontLoaded, fetchAllGoogleFonts, FontOption } from '@/lib/fonts';
 import { PackageBooklet } from './PackageBooklet';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 
 const CURATED_COVERS = [
   {
-    name: 'Classic Black & White',
+    name: 'Classic B&W Couple',
     url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=1200',
   },
   {
@@ -57,6 +54,47 @@ const CURATED_COVERS = [
     url: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&q=80&w=1200',
   },
 ];
+
+const FONT_PAIRINGS = [
+  {
+    name: 'Reelman Editorial (PDF)',
+    headline: 'Italiana',
+    script: 'Alex Brush',
+    body: 'Montserrat',
+  },
+  {
+    name: 'Vogue Luxury',
+    headline: 'Bodoni Moda',
+    script: 'Great Vibes',
+    body: 'DM Sans',
+  },
+  {
+    name: 'Classical Roman',
+    headline: 'Cinzel',
+    script: 'Parisienne',
+    body: 'Plus Jakarta Sans',
+  },
+  {
+    name: 'Modern Romantic',
+    headline: 'Playfair Display',
+    script: 'Sacramento',
+    body: 'Raleway',
+  },
+];
+
+const PAGE_LABELS: Record<string, string> = {
+  cover: 'Cover',
+  story: 'Who We Are',
+  scope: 'Pricelist',
+  deliverables: 'Deliverables',
+  terms: 'Terms',
+  delivery: 'Delivery',
+  policies: 'Requests',
+  contact: 'Contact',
+  custom: 'Custom',
+};
+
+type RailTab = 'text' | 'photos' | 'elements' | 'fonts' | 'client' | 'pages' | null;
 
 interface PackageBuilderProps {
   initialData?: PackageData;
@@ -82,145 +120,244 @@ export function PackageBuilder({
           ? base.pagesList
           : DEFAULT_BOOKLET_PAGES,
       pageBackgrounds: pageBgs,
+      elements: base.elements || [],
     };
   });
 
-  const [uploadedCover, setUploadedCover] = useState<string | null>(() => {
-    const base = initialData || DEFAULT_PACKAGE;
-    if (base.coverImage && !CURATED_COVERS.some((c) => c.url === base.coverImage)) {
-      return base.coverImage;
-    }
-    return null;
-  });
+  // Undo / Redo history
+  const [history, setHistory] = useState<PackageData[]>([]);
+  const [redoStack, setRedoStack] = useState<PackageData[]>([]);
 
-  const [currentPage, setCurrentPage] = useState(0); // 0-7
-  const [viewAll, setViewAll] = useState(false);
+  const updatePkgWithHistory = useCallback(
+    (updater: (prev: PackageData) => PackageData) => {
+      setPkg((prev) => {
+        const next = updater(prev);
+        setHistory((h) => [...h.slice(-24), prev]);
+        setRedoStack([]);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleUndo = useCallback(() => {
+    setHistory((h) => {
+      if (h.length === 0) return h;
+      const previous = h[h.length - 1];
+      setPkg((current) => {
+        setRedoStack((r) => [...r, current]);
+        return previous;
+      });
+      return h.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setRedoStack((r) => {
+      if (r.length === 0) return r;
+      const next = r[r.length - 1];
+      setPkg((current) => {
+        setHistory((h) => [...h, current]);
+        return next;
+      });
+      return r.slice(0, -1);
+    });
+  }, []);
+
+  const [currentPage, setCurrentPage] = useState(0);
+  const [viewAll, setViewAll] = useState(true);
+  const [zoom, setZoom] = useState(100);
   const [saving, setSaving] = useState(false);
-  // Default to 'canvas' for visual booklet preview
-  const [activeViewMode, setActiveViewMode] = useState<'editor' | 'canvas'>('canvas');
-  const [activeEditorSection, setActiveEditorSection] = useState<'cover' | 'welcome' | 'pricing' | 'deliverables' | 'terms' | 'contact' | 'fonts' | 'client'>('cover');
+  const [activeRailTab, setActiveRailTab] = useState<RailTab>(null);
   const [fontSearch, setFontSearch] = useState('');
+  const [allFonts, setAllFonts] = useState<FontOption[]>(ALL_FONTS);
+  const [pageDeleteIdx, setPageDeleteIdx] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (activeRailTab === 'fonts' && allFonts.length <= ALL_FONTS.length) {
+      fetchAllGoogleFonts().then(setAllFonts);
+    }
+  }, [activeRailTab, allFonts.length]);
+  const coverUploadRef = useRef<HTMLInputElement>(null);
+  const elementImageUploadRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Ensure default fonts are loaded
+  // Keyboard shortcuts for Undo / Redo
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        const tag = (e.target as HTMLElement)?.tagName;
+        const isEditable = (e.target as HTMLElement)?.isContentEditable;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || isEditable) return;
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo]);
+
   useEffect(() => {
     if (pkg.headlineFont) ensureGoogleFontLoaded(pkg.headlineFont);
     if (pkg.scriptFont) ensureGoogleFontLoaded(pkg.scriptFont);
     if (pkg.bodyFont) ensureGoogleFontLoaded(pkg.bodyFont);
   }, [pkg.headlineFont, pkg.scriptFont, pkg.bodyFont]);
 
-  // Handle Cover file upload
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('Image size should be under 5MB');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const imgUrl = event.target!.result as string;
-          setUploadedCover(imgUrl);
-          setPkg((prev) => ({
-            ...prev,
-            coverImage: imgUrl,
-            pageBackgrounds: {
-              ...(prev.pageBackgrounds || {}),
-              cover: {
-                ...(prev.pageBackgrounds?.cover || {}),
-                image: imgUrl,
-              },
-            },
-          }));
-          toast.success('Cover image updated');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+  const pagesList: BookletPageItem[] =
+    pkg.pagesList && pkg.pagesList.length > 0 ? pkg.pagesList : DEFAULT_BOOKLET_PAGES;
+
+  const activePage = pagesList[currentPage] || pagesList[0];
+
+  // Add Freeform Text Box
+  const handleAddTextElement = (preset: 'heading' | 'script' | 'body') => {
+    const id = `el-${Date.now()}`;
+    const newEl: CanvasElement = {
+      id,
+      pageId: activePage.id,
+      type: 'text',
+      x: 50,
+      y: 50,
+      content:
+        preset === 'heading'
+          ? 'NEW HEADING'
+          : preset === 'script'
+          ? 'Signature Script'
+          : 'Tap to edit text',
+      style: {
+        fontFamily:
+          preset === 'heading'
+            ? pkg.headlineFont || 'Cormorant Garamond'
+            : preset === 'script'
+            ? pkg.scriptFont || 'Alex Brush'
+            : pkg.bodyFont || 'Montserrat',
+        fontSize: preset === 'heading' ? 24 : preset === 'script' ? 32 : 13,
+        fontWeight: '300',
+        letterSpacing: preset === 'script' ? '0em' : '0.16em',
+        color: activePage.type === 'cover' ? '#FFFFFF' : '#2B2725',
+        textAlign: 'center',
+      },
+    };
+    updatePkgWithHistory((prev) => ({
+      ...prev,
+      elements: [...(prev.elements || []), newEl],
+    }));
+    toast.success('Text added — drag anywhere to position');
   };
 
-  const handleDeleteCoverImage = () => {
-    setUploadedCover(null);
-    setPkg((prev) => ({
+  // Add Freeform Image Element
+  const handleAddImageElement = (dataUrl: string) => {
+    const id = `img-${Date.now()}`;
+    const newEl: CanvasElement = {
+      id,
+      pageId: activePage.id,
+      type: 'image',
+      x: 50,
+      y: 50,
+      width: 42,
+      imageUrl: dataUrl,
+      imageFilter: 'none',
+      borderRadius: 0,
+      opacity: 1,
+    };
+    updatePkgWithHistory((prev) => ({
       ...prev,
-      coverImage: '',
+      elements: [...(prev.elements || []), newEl],
+    }));
+    toast.success('Photo added — drag to move, corner handle to resize');
+  };
+
+  // Add Divider Line
+  const handleAddDivider = () => {
+    const id = `div-${Date.now()}`;
+    const newEl: CanvasElement = {
+      id,
+      pageId: activePage.id,
+      type: 'divider',
+      x: 50,
+      y: 50,
+      width: 45,
+      opacity: 0.35,
+      style: {
+        color: activePage.type === 'cover' ? '#FFFFFF' : '#2B2725',
+      },
+    };
+    updatePkgWithHistory((prev) => ({
+      ...prev,
+      elements: [...(prev.elements || []), newEl],
+    }));
+    toast.success('Divider added');
+  };
+
+  // Set Background Photo for current page (or cover)
+  const handleSetPageBackgroundPhoto = (url: string) => {
+    updatePkgWithHistory((prev) => ({
+      ...prev,
+      ...(activePage.type === 'cover' ? { coverImage: url } : {}),
       pageBackgrounds: {
         ...(prev.pageBackgrounds || {}),
-        cover: {
-          ...(prev.pageBackgrounds?.cover || {}),
-          image: '',
+        [activePage.id]: {
+          ...(prev.pageBackgrounds?.[activePage.id] || {}),
+          image: url,
         },
       },
     }));
-    toast.info('Cover photo removed. Default background applied.');
+    toast.success('Page photo updated');
   };
 
-  // Helper to nudge element position without touching or dragging
-  const nudgeElement = (elementId: string, dx: number, dy: number) => {
-    setPkg((prev) => {
-      const existing = prev.textStyles?.[elementId] || {};
-      const currentX = existing.offsetX || 0;
-      const currentY = existing.offsetY || 0;
-      return {
-        ...prev,
-        textStyles: {
-          ...(prev.textStyles || {}),
-          [elementId]: {
-            ...existing,
-            offsetX: currentX + dx,
-            offsetY: currentY + dy,
-          },
-        },
-      };
-    });
+  // Page management
+  const handleAddPage = () => {
+    const newId = `page-${Date.now()}`;
+    const newPage: BookletPageItem = {
+      id: newId,
+      type: 'custom',
+      title: 'SPECIAL HIGHLIGHTS',
+      subtitle: 'Memories & Notes',
+      content:
+        'Click to customize this page. You can add photos, text boxes, or dividers from the left sidebar.',
+    };
+    const updated = [...pagesList, newPage];
+    updatePkgWithHistory((prev) => ({ ...prev, pagesList: updated }));
+    setCurrentPage(updated.length - 1);
   };
 
-  const resetElementPosition = (elementId: string) => {
-    setPkg((prev) => {
-      const existing = prev.textStyles?.[elementId] || {};
-      return {
-        ...prev,
-        textStyles: {
-          ...(prev.textStyles || {}),
-          [elementId]: {
-            ...existing,
-            offsetX: 0,
-            offsetY: 0,
-            marginTop: 0,
-          },
-        },
-      };
-    });
-    toast.success('Position reset to default');
+  const handleDuplicatePage = (idx: number) => {
+    const source = pagesList[idx];
+    const newId = `page-${Date.now()}`;
+    const cloned: BookletPageItem = {
+      ...source,
+      id: newId,
+      type: source.type === 'cover' ? 'custom' : source.type,
+      title: source.title ? `${source.title} (Copy)` : 'DUPLICATE PAGE',
+    };
+    const updated = [...pagesList];
+    updated.splice(idx + 1, 0, cloned);
+    updatePkgWithHistory((prev) => ({ ...prev, pagesList: updated }));
+    setCurrentPage(idx + 1);
   };
 
-  // Deliverables item handlers
-  const handleAddDeliverable = () => {
-    setPkg((prev) => ({
-      ...prev,
-      deliverables: [...(prev.deliverables || []), 'New Service Deliverable Item'],
-    }));
+  const handleMovePage = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= pagesList.length) return;
+    const updated = [...pagesList];
+    const [moved] = updated.splice(idx, 1);
+    updated.splice(target, 0, moved);
+    updatePkgWithHistory((prev) => ({ ...prev, pagesList: updated }));
+    setCurrentPage(target);
   };
 
-  const handleUpdateDeliverable = (idx: number, text: string) => {
-    setPkg((prev) => {
-      const list = [...(prev.deliverables || [])];
-      list[idx] = text;
-      return { ...prev, deliverables: list };
-    });
-  };
-
-  const handleDeleteDeliverable = (idx: number) => {
-    setPkg((prev) => ({
-      ...prev,
-      deliverables: (prev.deliverables || []).filter((_, i) => i !== idx),
-    }));
+  const handleDeletePage = (idx: number) => {
+    if (pagesList.length <= 1) {
+      toast.error('Booklet must have at least 1 page');
+      return;
+    }
+    const updated = pagesList.filter((_, i) => i !== idx);
+    updatePkgWithHistory((prev) => ({ ...prev, pagesList: updated }));
+    setCurrentPage(Math.max(0, Math.min(idx, updated.length - 1)));
   };
 
   // Print PDF
@@ -288,742 +425,668 @@ export function PackageBuilder({
     }
   };
 
-  // Filter Google Fonts for dropdown
-  const filteredFonts = useMemo(() => {
-    if (!fontSearch) return ALL_FONTS;
-    return ALL_FONTS.filter((f) =>
-      f.label.toLowerCase().includes(fontSearch.toLowerCase()) ||
-      f.family.toLowerCase().includes(fontSearch.toLowerCase())
-    );
-  }, [fontSearch]);
+  const filteredFonts = (
+    fontSearch
+      ? allFonts.filter(
+          (f) =>
+            f.label.toLowerCase().includes(fontSearch.toLowerCase()) ||
+            f.family.toLowerCase().includes(fontSearch.toLowerCase())
+        )
+      : allFonts
+  ).slice(0, 120);
+
+  const toggleRailTab = (tab: RailTab) => {
+    setActiveRailTab((prev) => (prev === tab ? null : tab));
+  };
 
   return (
-    <div className="space-y-4">
-      {/* Top Header & Mode Control Bar */}
-      <div className="no-print bg-white dark:bg-[#14171d] p-3 sm:p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-tight flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#111827]" />
-              Package & Proposal Studio
-            </h1>
-            <p className="text-xs text-gray-500 dark:text-neutral-400">
-              User-friendly editor for luxury 8-page proposals • Desktop & Mobile optimized
-            </p>
-          </div>
+    <div className="space-y-3">
+      {/* Hidden file inputs */}
+      <input
+        ref={coverUploadRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            if (ev.target?.result) {
+              handleSetPageBackgroundPhoto(ev.target.result as string);
+            }
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={elementImageUploadRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            if (ev.target?.result) {
+              handleAddImageElement(ev.target.result as string);
+            }
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        }}
+      />
 
-          {/* Segmented View Mode Switcher (Visible on both Mobile and Desktop) */}
-          <div className="flex items-center bg-gray-100 dark:bg-neutral-800 p-0.5 rounded-xl text-xs font-semibold">
+      {/* TOP CANVA STUDIO BAR */}
+      <div className="no-print bg-white dark:bg-[#14171d] px-3 py-2.5 rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Input
+            value={pkg.title}
+            onChange={(e) =>
+              updatePkgWithHistory((prev) => ({ ...prev, title: e.target.value }))
+            }
+            className="h-8 text-xs sm:text-sm font-bold border-transparent hover:border-gray-200 focus:border-violet-500 bg-transparent px-2 w-44 sm:w-60 truncate"
+            placeholder="Package Title"
+          />
+
+          <div className="hidden sm:flex items-center gap-1 border-l border-gray-200 dark:border-neutral-800 pl-2">
             <button
               type="button"
-              onClick={() => setActiveViewMode('editor')}
-              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeViewMode === 'editor'
-                  ? 'bg-[#111827] text-white shadow-xs'
-                  : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
+              onClick={handleUndo}
+              disabled={history.length === 0}
+              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 text-gray-600 dark:text-neutral-300 cursor-pointer"
+              title="Undo (Ctrl+Z)"
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Easy Editor</span>
+              <Undo2 className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => setActiveViewMode('canvas')}
-              className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeViewMode === 'canvas'
-                  ? 'bg-[#111827] text-white shadow-xs'
-                  : 'text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white'
-              }`}
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 text-gray-600 dark:text-neutral-300 cursor-pointer"
+              title="Redo (Ctrl+Shift+Z)"
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Canvas Preview</span>
+              <Redo2 className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Zoom Controls */}
+          <div className="hidden md:flex items-center gap-1 bg-gray-100 dark:bg-neutral-800 rounded-xl px-1.5 h-8">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(60, z - 15))}
+              className="p-1 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-gray-600 dark:text-neutral-300 cursor-pointer"
+              title="Zoom Out"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-[11px] font-semibold w-10 text-center text-gray-700 dark:text-neutral-200">
+              {zoom}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(130, z + 15))}
+              className="p-1 hover:bg-white dark:hover:bg-neutral-700 rounded-lg text-gray-600 dark:text-neutral-300 cursor-pointer"
+              title="Zoom In"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <Button
             variant="outline"
             size="sm"
             onClick={() => setViewAll(!viewAll)}
             className="text-xs h-8 px-2.5 rounded-xl border-gray-200 dark:border-neutral-700"
           >
-            <Eye className="w-3.5 h-3.5 mr-1.5 text-[#111827]" />
-            {viewAll ? 'Single Page' : `All ${pkg.pagesList?.length || 8} Pages`}
+            <Eye className="w-3.5 h-3.5 mr-1.5" />
+            {viewAll ? 'Single' : `All (${pagesList.length})`}
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={handlePrintPDF}
-            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-700 text-gray-800 dark:text-neutral-200"
+            className="text-xs h-8 px-3 rounded-xl border-gray-200 dark:border-neutral-700"
           >
             <Printer className="w-3.5 h-3.5 mr-1.5" />
-            Download PDF
+            PDF
           </Button>
 
           <Button
             size="sm"
             onClick={handleSave}
             disabled={saving}
-            className="text-xs h-8 px-4 rounded-xl bg-[var(--primary)] hover:opacity-90 text-white font-bold shadow-xs cursor-pointer"
+            className="text-xs h-8 px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold shadow-xs cursor-pointer"
           >
             <Save className="w-3.5 h-3.5 mr-1.5" />
-            {saving ? 'Saving...' : 'Save Package'}
+            {saving ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </div>
 
-      {/* Main Studio Container */}
-      <div className="no-print grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Side: Easy Form Editor (Active on 'editor' view, or desktop side-by-side) */}
-        <div
-          className={`lg:col-span-5 bg-white dark:bg-[#14171d] p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto modal-scroll ${
-            activeViewMode === 'editor' ? 'block' : 'hidden lg:block'
-          }`}
-        >
-          {/* Section Navigation Tabs */}
-          <div className="space-y-1 pb-2 border-b border-gray-100 dark:border-neutral-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-              Select Section to Edit:
-            </span>
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 visible-horizontal-scrollbar">
-              {[
-                { id: 'cover', label: '1. Cover & Photo' },
-                { id: 'welcome', label: '2. Welcome Story' },
-                { id: 'pricing', label: '3. Pricing & Terms' },
-                { id: 'deliverables', label: '4. Deliverables' },
-                { id: 'contact', label: '5. Contact' },
-                { id: 'fonts', label: '🔤 Google Fonts' },
-                { id: 'client', label: '👤 Client Fill' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveEditorSection(tab.id as any)}
-                  className={`px-2.5 py-1 text-xs rounded-lg font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    activeEditorSection === tab.id
-                      ? 'bg-[#111827] text-white shadow-xs'
-                      : 'bg-gray-50 dark:bg-neutral-800 text-gray-600 dark:text-neutral-400 hover:bg-gray-100'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* SECTION 1: COVER & BRANDING */}
-          {activeEditorSection === 'cover' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
-                  Cover Information
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Fill in the studio name, couple details, and cover imagery.
-                </p>
-              </div>
-
-              {/* Cover Brand & Subtitle */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <Label className="text-[10px] font-semibold text-gray-500">Studio / Brand Name</Label>
-                  <Input
-                    value={pkg.coverBrand}
-                    onChange={(e) => setPkg({ ...pkg, coverBrand: e.target.value })}
-                    placeholder="e.g. REELMAN"
-                    className="h-8 text-xs font-bold mt-1 uppercase"
-                  />
-                  {/* Position Nudge for Brand */}
-                  <div className="flex items-center gap-1 mt-1">
-                    <span className="text-[9px] text-gray-400">Nudge:</span>
-                    <button
-                      type="button"
-                      onClick={() => nudgeElement('cover-brand', 0, -5)}
-                      className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
-                      title="Nudge Up"
-                    >
-                      <ArrowUp className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => nudgeElement('cover-brand', 0, 5)}
-                      className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
-                      title="Nudge Down"
-                    >
-                      <ArrowDown className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => resetElementPosition('cover-brand')}
-                      className="text-[9px] text-gray-400 hover:text-red-500 ml-1"
-                    >
-                      Reset
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="text-[10px] font-semibold text-gray-500">Subtitle / Tag</Label>
-                  <Input
-                    value={pkg.coverSubtitle}
-                    onChange={(e) => setPkg({ ...pkg, coverSubtitle: e.target.value })}
-                    placeholder="e.g. Production"
-                    className="h-8 text-xs mt-1"
-                  />
-                  <div className="flex items-center gap-1 mt-1">
-                    <span className="text-[9px] text-gray-400">Nudge:</span>
-                    <button
-                      type="button"
-                      onClick={() => nudgeElement('cover-sub', 0, -5)}
-                      className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
-                      title="Nudge Up"
-                    >
-                      <ArrowUp className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => nudgeElement('cover-sub', 0, 5)}
-                      className="p-1 rounded bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200"
-                      title="Nudge Down"
-                    >
-                      <ArrowDown className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => resetElementPosition('cover-sub')}
-                      className="text-[9px] text-gray-400 hover:text-red-500 ml-1"
-                    >
-                      Reset
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tagline / Wedding Heading */}
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Proposal Headline / Tagline</Label>
-                <Input
-                  value={pkg.tagline}
-                  onChange={(e) => setPkg({ ...pkg, tagline: e.target.value })}
-                  placeholder="e.g. A Bespoke Wedding Cinema & Photography Collection"
-                  className="h-8 text-xs mt-1"
-                />
-              </div>
-
-              {/* Cover Photo Selection */}
-              <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-neutral-800">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-gray-800 dark:text-neutral-200">
-                    Cover Photo
-                  </Label>
-                  <div className="flex items-center gap-2">
-                    {pkg.coverImage && (
-                      <button
-                        type="button"
-                        onClick={handleDeleteCoverImage}
-                        className="text-[10px] text-red-600 hover:underline flex items-center gap-1 font-semibold"
-                      >
-                        <Trash2 className="w-3 h-3" /> Remove Photo
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="text-[10px] text-[#111827] hover:underline flex items-center gap-1 font-semibold"
-                    >
-                      <Upload className="w-3 h-3" /> Upload Custom
-                    </button>
-                  </div>
-                </div>
-
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  accept="image/*"
-                  className="hidden"
-                />
-
-                {/* Uploaded image if exists */}
-                {uploadedCover && (
-                  <div className="relative h-20 rounded-xl overflow-hidden border border-gray-200 group">
-                    <img src={uploadedCover} alt="Custom cover" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-between px-3 text-white">
-                      <span className="text-xs font-semibold">Your Uploaded Image</span>
-                      <span className="text-[10px] bg-[#111827] text-white px-2 py-0.5 rounded-full font-bold">
-                        Active
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Preset Covers Grid */}
-                <span className="text-[10px] text-gray-400 uppercase font-semibold">Curated Editorial Presets:</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {CURATED_COVERS.map((cov, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() =>
-                        setPkg((prev) => ({
-                          ...prev,
-                          coverImage: cov.url,
-                          pageBackgrounds: {
-                            ...(prev.pageBackgrounds || {}),
-                            cover: {
-                              ...(prev.pageBackgrounds?.cover || {}),
-                              image: cov.url,
-                            },
-                          },
-                        }))
-                      }
-                      className={`relative h-16 rounded-xl overflow-hidden border transition-all cursor-pointer ${
-                        pkg.coverImage === cov.url
-                          ? 'ring-2 ring-[#111827] border-transparent shadow-xs'
-                          : 'border-gray-200 hover:opacity-90'
-                      }`}
-                    >
-                      <img src={cov.url} alt={cov.name} className="w-full h-full object-cover" />
-                      {pkg.coverImage === cov.url && (
-                        <span className="absolute top-1 right-1 bg-[#111827] text-white rounded-full p-0.5 shadow-xs">
-                          <Check className="w-3 h-3" />
-                        </span>
-                      )}
-                      <span className="absolute bottom-1 left-1.5 text-[9px] text-white font-medium drop-shadow-sm">
-                        {cov.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 2: WELCOME & STORY */}
-          {activeEditorSection === 'welcome' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
-                  Page 2: Welcome Story
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Introduce your studio philosophy and personalized note to the couple.
-                </p>
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Welcome Title</Label>
-                <Input
-                  value={pkg.whoWeAreTitle}
-                  onChange={(e) => setPkg({ ...pkg, whoWeAreTitle: e.target.value })}
-                  placeholder="e.g. WHO WE ARE"
-                  className="h-8 text-xs mt-1 font-bold"
-                />
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Welcome Letter / Story Body</Label>
-                <Textarea
-                  value={pkg.whoWeAreText}
-                  onChange={(e) => setPkg({ ...pkg, whoWeAreText: e.target.value })}
-                  rows={6}
-                  placeholder="Tell the couple what makes your craft unique..."
-                  className="text-xs mt-1"
-                />
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Footer Signature Note</Label>
-                <Input
-                  value={pkg.whoWeAreFooter || ''}
-                  onChange={(e) => setPkg({ ...pkg, whoWeAreFooter: e.target.value })}
-                  placeholder="e.g. Warmly, The Reelman Creative Team"
-                  className="h-8 text-xs mt-1"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 3: PRICING & INVESTMENT */}
-          {activeEditorSection === 'pricing' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
-                  Pricing & Commercials
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Set the total package price, breakdown, and payment notes.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <Label className="text-[10px] font-semibold text-gray-500">Total Price Amount</Label>
-                  <Input
-                    value={pkg.totalAmount}
-                    onChange={(e) => setPkg({ ...pkg, totalAmount: e.target.value })}
-                    placeholder="e.g. 55,000/- or 1,50,000/-"
-                    className="h-8 text-xs font-bold text-[#111827] mt-1 font-mono"
-                  />
-                </div>
-                <div>
-                  <Label className="text-[10px] font-semibold text-gray-500">Price Note / Travel</Label>
-                  <Input
-                    value={pkg.amountNote}
-                    onChange={(e) => setPkg({ ...pkg, amountNote: e.target.value })}
-                    placeholder="e.g. (Taxes included • Travel extra)"
-                    className="h-8 text-xs mt-1 text-gray-600"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Price Title</Label>
-                <Input
-                  value={pkg.pricelistTitle || 'PRICELIST'}
-                  onChange={(e) => setPkg({ ...pkg, pricelistTitle: e.target.value })}
-                  className="h-8 text-xs mt-1 uppercase"
-                />
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Price Subtitle</Label>
-                <Input
-                  value={pkg.pricelistSubtitle || 'Complete Collection Details'}
-                  onChange={(e) => setPkg({ ...pkg, pricelistSubtitle: e.target.value })}
-                  className="h-8 text-xs mt-1"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 4: DELIVERABLES */}
-          {activeEditorSection === 'deliverables' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
-                    Services & Deliverables
-                  </h3>
-                  <p className="text-[11px] text-gray-500">
-                    Add or modify shoot coverage and deliverables.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddDeliverable}
-                  className="h-7 text-xs px-2 gap-1 rounded-lg text-[#111827] border-emerald-200 hover:bg-emerald-50"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Item
-                </Button>
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Deliverables Section Title</Label>
-                <Input
-                  value={pkg.deliverablesTitle || 'DELIVERABLES'}
-                  onChange={(e) => setPkg({ ...pkg, deliverablesTitle: e.target.value })}
-                  className="h-8 text-xs mt-1 uppercase"
-                />
-              </div>
-
-              <div className="space-y-2 max-h-72 overflow-y-auto modal-scroll pr-1">
-                {(pkg.deliverables || []).map((del, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <span className="w-5 text-[11px] font-mono text-gray-400 text-center shrink-0">
-                      {idx + 1}.
-                    </span>
-                    <Input
-                      value={del}
-                      onChange={(e) => handleUpdateDeliverable(idx, e.target.value)}
-                      className="h-8 text-xs flex-1"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteDeliverable(idx)}
-                      className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
-                      title="Remove deliverable"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 5: CONTACT & BACK COVER */}
-          {activeEditorSection === 'contact' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200">
-                  Contact & Back Cover
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Studio contact phone, website, and closing message.
-                </p>
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Closing Heading</Label>
-                <Input
-                  value={pkg.getInTouchTitle || 'GET IN TOUCH'}
-                  onChange={(e) => setPkg({ ...pkg, getInTouchTitle: e.target.value })}
-                  className="h-8 text-xs mt-1 font-bold uppercase"
-                />
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Website</Label>
-                <Input
-                  value={pkg.contactWebsite || ''}
-                  onChange={(e) => setPkg({ ...pkg, contactWebsite: e.target.value })}
-                  placeholder="www.reelmanweddings.com"
-                  className="h-8 text-xs mt-1"
-                />
-              </div>
-
-              <div>
-                <Label className="text-[10px] font-semibold text-gray-500">Phone Numbers</Label>
-                <Input
-                  value={(pkg.contactPhones || []).join(', ')}
-                  onChange={(e) =>
-                    setPkg({
-                      ...pkg,
-                      contactPhones: e.target.value.split(',').map((s) => s.trim()),
-                    })
-                  }
-                  placeholder="+91 9876543210, +91 9876543211"
-                  className="h-8 text-xs mt-1 font-mono"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 6: GOOGLE FONTS */}
-          {activeEditorSection === 'fonts' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200 flex items-center gap-1.5">
-                  <Type className="w-3.5 h-3.5 text-[#111827]" />
-                  Global Typography (50+ Google Fonts)
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Choose from luxury serifs, wedding scripts, or modern sans-serifs.
-                </p>
-              </div>
-
-              {/* Search Font */}
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <Input
-                  value={fontSearch}
-                  onChange={(e) => setFontSearch(e.target.value)}
-                  placeholder="Search Google Font by name..."
-                  className="h-8 pl-8 text-xs"
-                />
-              </div>
-
-              {/* Headings Font Dropdown */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-gray-700 dark:text-neutral-300">
-                  Headings & Titles Font
-                </Label>
-                <select
-                  value={pkg.headlineFont || 'Cormorant Garamond'}
-                  onChange={(e) => {
-                    const fam = e.target.value;
-                    ensureGoogleFontLoaded(fam);
-                    setPkg({ ...pkg, headlineFont: fam });
-                  }}
-                  className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
-                  style={{ fontFamily: pkg.headlineFont || 'Cormorant Garamond' }}
-                >
-                  {filteredFonts.map((f) => (
-                    <option key={f.family} value={f.family} className="dark:bg-neutral-900">
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Script / Calligraphy Font Dropdown */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-gray-700 dark:text-neutral-300">
-                  Signature / Calligraphy Subtitles Font
-                </Label>
-                <select
-                  value={pkg.scriptFont || 'Alex Brush'}
-                  onChange={(e) => {
-                    const fam = e.target.value;
-                    ensureGoogleFontLoaded(fam);
-                    setPkg({ ...pkg, scriptFont: fam });
-                  }}
-                  className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
-                  style={{ fontFamily: pkg.scriptFont || 'Alex Brush' }}
-                >
-                  {filteredFonts.map((f) => (
-                    <option key={f.family} value={f.family} className="dark:bg-neutral-900">
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Body & Descriptions Font Dropdown */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-gray-700 dark:text-neutral-300">
-                  Body & Paragraphs Font
-                </Label>
-                <select
-                  value={pkg.bodyFont || 'Montserrat'}
-                  onChange={(e) => {
-                    const fam = e.target.value;
-                    ensureGoogleFontLoaded(fam);
-                    setPkg({ ...pkg, bodyFont: fam });
-                  }}
-                  className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
-                  style={{ fontFamily: pkg.bodyFont || 'Montserrat' }}
-                >
-                  {filteredFonts.map((f) => (
-                    <option key={f.family} value={f.family} className="dark:bg-neutral-900">
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 7: CLIENT PRESET FILL */}
-          {activeEditorSection === 'client' && (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-neutral-200 flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-[#111827]" />
-                  1-Click Client Autofill
-                </h3>
-                <p className="text-[11px] text-gray-500">
-                  Select any active client to instantly customize wedding titles, dates, and prices.
-                </p>
-              </div>
-
-              {clients.length === 0 ? (
-                <div className="p-4 rounded-xl bg-gray-50 dark:bg-neutral-800 text-center text-xs text-gray-500">
-                  No clients available in database.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-gray-700 dark:text-neutral-300">
-                    Choose Client:
-                  </Label>
-                  <select
-                    value={pkg.clientId || 'none'}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === 'none') {
-                        setPkg((prev) => ({ ...prev, clientId: undefined, clientName: undefined }));
-                      } else {
-                        const cl = clients.find((c) => c._id === val);
-                        if (cl) {
-                          setPkg((prev) => ({
-                            ...prev,
-                            clientId: cl._id,
-                            clientName: cl.name,
-                            totalAmount: cl.workPrice ? `₹${cl.workPrice.toLocaleString('en-IN')}/-` : prev.totalAmount,
-                            tagline: cl.location ? `A Wedding Experience in ${cl.location}` : prev.tagline,
-                          }));
-                          toast.success(`Autofilled proposal for ${cl.name}`);
-                        }
-                      }
-                    }}
-                    className="w-full h-9 px-2.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-xs font-semibold cursor-pointer"
-                  >
-                    <option value="none">General / Unassigned</option>
-                    {clients.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name} ({c.clientId || c.phone || 'Client'})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-          )}
+      {/* MAIN CANVA WORKSPACE: LEFT RAIL (BOTTOM ON MOBILE) + DRAWER + CANVAS */}
+      <div className="no-print flex flex-col-reverse lg:flex-row gap-3 items-stretch min-h-[75vh]">
+        {/* Canva Left Icon Rail (Sticky Bottom Bar on mobile, Vertical Rail on desktop) */}
+        <div className="sticky bottom-2 z-30 lg:static bg-white/95 dark:bg-[#14171d]/95 backdrop-blur-md border border-gray-200 dark:border-neutral-800 rounded-2xl p-1.5 flex lg:flex-col items-center justify-around lg:justify-start gap-1 lg:w-[68px] shrink-0 shadow-lg lg:shadow-xs">
+          {(
+            [
+              { id: 'text', icon: Type, label: 'Text' },
+              { id: 'photos', icon: ImageIcon, label: 'Photos' },
+              { id: 'elements', icon: Sparkles, label: 'Elements' },
+              { id: 'fonts', icon: Type, label: 'Fonts' },
+              { id: 'client', icon: UserCheck, label: 'Client' },
+              { id: 'pages', icon: Layers, label: 'Pages' },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeRailTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => toggleRailTab(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 px-2.5 lg:w-full rounded-xl text-[10px] font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'text-gray-600 dark:text-neutral-400 hover:bg-gray-100 dark:hover:bg-neutral-800'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Right Side: Live Visual Canvas (Active on 'canvas' view, or desktop side-by-side) */}
-        <div
-          className={`lg:col-span-7 flex flex-col items-center space-y-3 w-full ${
-            activeViewMode === 'canvas' ? 'block' : 'hidden lg:block'
-          }`}
-        >
-          {/* Page Navigator bar */}
-          {!viewAll && (
-            <div className="no-print flex items-center justify-between w-full max-w-[540px] bg-white dark:bg-[#14171d] px-3.5 py-2 rounded-2xl border border-gray-100 dark:border-neutral-800 shadow-xs text-xs">
+        {/* Collapsible Canva Tool Drawer */}
+        {activeRailTab && (
+          <div className="bg-white dark:bg-[#14171d] border border-gray-200 dark:border-neutral-800 rounded-2xl p-4 w-full lg:w-[290px] shrink-0 shadow-lg space-y-4 max-h-[75vh] overflow-y-auto modal-scroll animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-neutral-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-white">
+                {activeRailTab === 'text' && 'Add Text'}
+                {activeRailTab === 'photos' && 'Photos & Cover'}
+                {activeRailTab === 'elements' && 'Elements & Quick Edit'}
+                {activeRailTab === 'fonts' && 'Font Pairings'}
+                {activeRailTab === 'client' && 'Link Client'}
+                {activeRailTab === 'pages' && 'Manage Pages'}
+              </span>
               <button
                 type="button"
-                onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-                disabled={currentPage === 0}
-                className="p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 flex items-center gap-1 font-bold text-gray-700 dark:text-neutral-300 cursor-pointer"
+                onClick={() => setActiveRailTab(null)}
+                className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-400 cursor-pointer"
               >
-                <ChevronLeft className="w-4 h-4" /> Previous
+                <X className="w-4 h-4" />
               </button>
+            </div>
 
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-gray-900 dark:text-white">
-                  Page {Math.min(currentPage, (pkg.pagesList?.length || 8) - 1) + 1} of{' '}
-                  {pkg.pagesList?.length || 8}
-                </span>
-                <span className="text-[10px] uppercase font-bold text-[#111827] bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
-                  {pkg.pagesList?.[currentPage]?.title || 'Page'}
-                </span>
+            {/* TEXT TAB */}
+            {activeRailTab === 'text' && (
+              <div className="space-y-2.5">
+                <p className="text-[11px] text-gray-500">
+                  Add a new draggable text box to Page {currentPage + 1}, or tap any existing text on the page to edit its font & position.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleAddTextElement('heading')}
+                  className="w-full p-3 rounded-xl border border-gray-200 dark:border-neutral-700 hover:border-violet-500 hover:bg-violet-50/40 dark:hover:bg-violet-950/20 text-left transition-all cursor-pointer"
+                >
+                  <span
+                    className="text-lg tracking-[0.2em] uppercase block text-gray-900 dark:text-white"
+                    style={{ fontFamily: pkg.headlineFont || 'Cormorant Garamond' }}
+                  >
+                    Add Heading
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddTextElement('script')}
+                  className="w-full p-3 rounded-xl border border-gray-200 dark:border-neutral-700 hover:border-violet-500 hover:bg-violet-50/40 dark:hover:bg-violet-950/20 text-left transition-all cursor-pointer"
+                >
+                  <span
+                    className="text-2xl block text-gray-900 dark:text-white"
+                    style={{ fontFamily: pkg.scriptFont || 'Alex Brush' }}
+                  >
+                    Add Script Accent
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddTextElement('body')}
+                  className="w-full p-3 rounded-xl border border-gray-200 dark:border-neutral-700 hover:border-violet-500 hover:bg-violet-50/40 dark:hover:bg-violet-950/20 text-left transition-all cursor-pointer"
+                >
+                  <span
+                    className="text-xs tracking-[0.14em] block text-gray-700 dark:text-neutral-300"
+                    style={{ fontFamily: pkg.bodyFont || 'Montserrat' }}
+                  >
+                    Add body text block
+                  </span>
+                </button>
               </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() =>
-                  setCurrentPage((p) =>
-                    Math.min((pkg.pagesList?.length || 8) - 1, p + 1)
-                  )
-                }
-                disabled={currentPage >= (pkg.pagesList?.length || 8) - 1}
-                className="p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 flex items-center gap-1 font-bold text-gray-700 dark:text-neutral-300 cursor-pointer"
-              >
-                Next <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+            {/* PHOTOS TAB */}
+            {activeRailTab === 'photos' && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => elementImageUploadRef.current?.click()}
+                    className="w-full py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Insert Photo on Page {currentPage + 1}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => coverUploadRef.current?.click()}
+                    className="w-full py-2 px-3 rounded-xl border border-gray-200 dark:border-neutral-700 hover:bg-gray-50 dark:hover:bg-neutral-800 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Set Page {currentPage + 1} Background Photo
+                  </button>
+                </div>
 
-          {/* Render Booklet Canvas Container */}
-          <div className="w-full flex justify-center px-1 sm:px-0 overflow-x-hidden">
-            <div className="w-full max-w-[540px]">
-              <PackageBooklet
-                pkg={pkg}
-                activePageIndex={viewAll ? undefined : Math.min(currentPage, (pkg.pagesList?.length || 8) - 1)}
-                onUpdatePkg={setPkg}
-                onOpenImagePicker={() => fileInputRef.current?.click()}
-                onNavigatePage={(idx) => setCurrentPage(idx)}
-              />
-            </div>
+                <div className="space-y-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    Curated Wedding Photos (Click to apply)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CURATED_COVERS.map((c) => (
+                      <button
+                        key={c.url}
+                        type="button"
+                        onClick={() => handleSetPageBackgroundPhoto(c.url)}
+                        className="group relative aspect-[3/4] rounded-xl overflow-hidden border border-gray-200 hover:ring-2 hover:ring-violet-500 transition-all cursor-pointer"
+                      >
+                        <img
+                          src={c.url}
+                          alt={c.name}
+                          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 bg-black/60 text-white text-[9px] py-1 px-1.5 truncate">
+                          {c.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ELEMENTS TAB */}
+            {activeRailTab === 'elements' && (
+              <div className="space-y-4">
+                <button
+                  type="button"
+                  onClick={handleAddDivider}
+                  className="w-full p-2.5 rounded-xl border border-gray-200 dark:border-neutral-700 hover:border-violet-500 text-xs font-semibold flex items-center gap-2 cursor-pointer"
+                >
+                  <Minus className="w-4 h-4 text-violet-600" />
+                  Add Horizontal Divider Line
+                </button>
+
+                <div className="pt-2 border-t border-gray-100 dark:border-neutral-800 space-y-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    Quick Price & Website
+                  </span>
+                  <div>
+                    <label className="text-[10px] text-gray-500">Total Amount</label>
+                    <Input
+                      value={pkg.totalAmount}
+                      onChange={(e) =>
+                        updatePkgWithHistory((prev) => ({
+                          ...prev,
+                          totalAmount: e.target.value,
+                        }))
+                      }
+                      className="h-8 text-xs mt-0.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-gray-500">Website</label>
+                    <Input
+                      value={pkg.contactWebsite}
+                      onChange={(e) =>
+                        updatePkgWithHistory((prev) => ({
+                          ...prev,
+                          contactWebsite: e.target.value,
+                        }))
+                      }
+                      className="h-8 text-xs mt-0.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-gray-500">Phones (comma separated)</label>
+                    <Input
+                      value={(pkg.contactPhones || []).join(', ')}
+                      onChange={(e) =>
+                        updatePkgWithHistory((prev) => ({
+                          ...prev,
+                          contactPhones: e.target.value
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        }))
+                      }
+                      className="h-8 text-xs mt-0.5"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* FONTS TAB */}
+            {activeRailTab === 'fonts' && (
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                    1-Click Luxury Pairings
+                  </span>
+                  {FONT_PAIRINGS.map((pair) => (
+                    <button
+                      key={pair.name}
+                      type="button"
+                      onClick={() => {
+                        ensureGoogleFontLoaded(pair.headline);
+                        ensureGoogleFontLoaded(pair.script);
+                        ensureGoogleFontLoaded(pair.body);
+                        updatePkgWithHistory((prev) => ({
+                          ...prev,
+                          headlineFont: pair.headline,
+                          scriptFont: pair.script,
+                          bodyFont: pair.body,
+                        }));
+                        toast.success(`Applied ${pair.name}`);
+                      }}
+                      className="w-full p-2.5 rounded-xl border border-gray-200 dark:border-neutral-700 hover:border-violet-500 text-left space-y-0.5 cursor-pointer"
+                    >
+                      <div className="text-xs font-bold text-gray-900 dark:text-white">
+                        {pair.name}
+                      </div>
+                      <div className="text-[10px] text-gray-500">
+                        {pair.headline} • {pair.script} • {pair.body}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-gray-100 dark:border-neutral-800 space-y-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Input
+                      value={fontSearch}
+                      onChange={(e) => setFontSearch(e.target.value)}
+                      placeholder="Search Google Fonts..."
+                      className="h-8 pl-8 text-xs"
+                    />
+                  </div>
+                  <div className="max-h-52 overflow-y-auto space-y-1">
+                    {filteredFonts.map((f) => (
+                      <button
+                        key={f.family}
+                        type="button"
+                        onMouseEnter={() => ensureGoogleFontLoaded(f.family)}
+                        onClick={() => {
+                          ensureGoogleFontLoaded(f.family);
+                          if (f.category === 'Script & Calligraphy') {
+                            updatePkgWithHistory((prev) => ({
+                              ...prev,
+                              scriptFont: f.family,
+                            }));
+                          } else if (f.category === 'Sans-Serif & Modern') {
+                            updatePkgWithHistory((prev) => ({
+                              ...prev,
+                              bodyFont: f.family,
+                            }));
+                          } else {
+                            updatePkgWithHistory((prev) => ({
+                              ...prev,
+                              headlineFont: f.family,
+                            }));
+                          }
+                          toast.success(`Updated font to ${f.family}`);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-neutral-800 text-xs flex items-center justify-between cursor-pointer"
+                        style={{ fontFamily: f.family }}
+                      >
+                        <span className="truncate">{f.family}</span>
+                        <span className="text-[9px] text-gray-400 font-sans">
+                          {f.category.split(' ')[0]}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CLIENT TAB */}
+            {activeRailTab === 'client' && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-gray-500">
+                  Select a CRM client to auto-fill their name and quoted amount into this proposal.
+                </p>
+                {clients.length === 0 ? (
+                  <p className="text-xs text-gray-400 py-4 text-center">
+                    No clients found.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 max-h-96 overflow-y-auto">
+                    {clients.map((c) => (
+                      <button
+                        key={c._id}
+                        type="button"
+                        onClick={() => {
+                          updatePkgWithHistory((prev) => ({
+                            ...prev,
+                            clientId: c._id,
+                            clientName: c.name || 'Client',
+                            totalAmount: c.workPrice
+                              ? `${Number(c.workPrice).toLocaleString('en-IN')}/-`
+                              : prev.totalAmount,
+                          }));
+                          toast.success(`Linked to ${c.name || 'Client'}`);
+                        }}
+                        className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                          pkg.clientId === c._id
+                            ? 'border-violet-500 bg-violet-50/50 dark:bg-violet-950/30'
+                            : 'border-gray-200 dark:border-neutral-700 hover:bg-gray-50 dark:hover:bg-neutral-800'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold truncate text-gray-900 dark:text-white">
+                            {c.name || c.clientId}
+                          </div>
+                          <div className="text-[10px] text-gray-500 truncate">
+                            {c.phone || c.packageDetails || 'Wedding'}
+                          </div>
+                        </div>
+                        {pkg.clientId === c._id && (
+                          <Check className="w-4 h-4 text-violet-600 shrink-0" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* PAGES TAB */}
+            {activeRailTab === 'pages' && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleAddPage}
+                  className="w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Blank Page
+                </button>
+
+                <div className="space-y-1.5 pt-1">
+                  {pagesList.map((p, idx) => (
+                    <div
+                      key={p.id}
+                      onClick={() => setCurrentPage(idx)}
+                      className={`p-2 rounded-xl border flex items-center justify-between gap-1 cursor-pointer transition-all ${
+                        currentPage === idx
+                          ? 'border-violet-500 bg-violet-50/50 dark:bg-violet-950/25'
+                          : 'border-gray-200 dark:border-neutral-700 hover:bg-gray-50 dark:hover:bg-neutral-800'
+                      }`}
+                    >
+                      <span className="text-xs font-medium truncate">
+                        {idx + 1}. {p.title || PAGE_LABELS[p.type] || 'Page'}
+                      </span>
+                      <div
+                        className="flex items-center gap-0.5 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleMovePage(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-1 rounded hover:bg-gray-200 disabled:opacity-30"
+                          title="Move up"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMovePage(idx, 1)}
+                          disabled={idx === pagesList.length - 1}
+                          className="p-1 rounded hover:bg-gray-200 disabled:opacity-30"
+                          title="Move down"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicatePage(idx)}
+                          className="p-1 rounded hover:bg-gray-200"
+                          title="Duplicate"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                        {pagesList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setPageDeleteIdx(idx)}
+                            className="p-1 rounded hover:bg-red-100 text-red-500"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* CENTER CANVA CANVAS WORKSPACE */}
+        <div className="flex-1 min-w-0 p-1 sm:p-4 flex flex-col items-center overflow-x-clip">
+          <div
+            className="w-full transition-transform duration-150 origin-top"
+            style={{
+              maxWidth: `${Math.round(580 * (zoom / 100))}px`,
+            }}
+          >
+            <PackageBooklet
+              pkg={pkg}
+              activePageIndex={viewAll ? undefined : currentPage}
+              onUpdatePkg={updatePkgWithHistory}
+              onOpenImagePicker={() => setActiveRailTab('photos')}
+              onNavigatePage={(idx) => setCurrentPage(idx)}
+            />
           </div>
         </div>
       </div>
 
-      {/* Direct-to-body print container portal: renders full 8-page proposal booklet cleanly */}
+      {/* BOTTOM CANVA PAGE STRIP */}
+      {!viewAll && (
+        <div className="no-print bg-white dark:bg-[#14171d] border border-gray-200 dark:border-neutral-800 rounded-2xl p-2 flex items-center gap-2 overflow-x-auto visible-horizontal-scrollbar shadow-xs">
+          <button
+            type="button"
+            onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+            disabled={currentPage === 0}
+            className="p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-1.5 flex-1">
+            {pagesList.map((p, idx) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setCurrentPage(idx)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentPage === idx
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 hover:bg-gray-200 dark:hover:bg-neutral-700'
+                }`}
+              >
+                <span className="opacity-70">{idx + 1}</span>
+                <span>{p.title || PAGE_LABELS[p.type] || 'Page'}</span>
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={handleAddPage}
+              className="px-2.5 py-1.5 rounded-xl border border-dashed border-gray-300 dark:border-neutral-700 hover:border-violet-500 text-xs font-semibold text-gray-600 dark:text-neutral-300 flex items-center gap-1 whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Page
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setCurrentPage((p) => Math.min(pagesList.length - 1, p + 1))
+            }
+            disabled={currentPage === pagesList.length - 1}
+            className="p-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-neutral-800 disabled:opacity-30 shrink-0 cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* DEDICATED PRINT PORTAL */}
       {mounted &&
-        typeof document !== 'undefined' &&
         createPortal(
-          <div id="print-root">
+          <div id="print-root" className="hidden print:block bg-white">
             <PackageBooklet pkg={pkg} isPrintMode={true} />
           </div>,
           document.body
         )}
+
+      <ConfirmDialog
+        open={pageDeleteIdx !== null}
+        onOpenChange={(open) => {
+          if (!open) setPageDeleteIdx(null);
+        }}
+        title="Delete Page"
+        description={`Are you sure you want to delete Page ${(pageDeleteIdx ?? 0) + 1}? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={() => {
+          if (pageDeleteIdx !== null) {
+            handleDeletePage(pageDeleteIdx);
+            setPageDeleteIdx(null);
+          }
+        }}
+      />
     </div>
   );
 }

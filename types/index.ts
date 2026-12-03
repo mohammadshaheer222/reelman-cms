@@ -283,7 +283,28 @@ export interface TextStyleConfig {
 
 export interface PageBackgroundConfig {
   color?: string;
+  gradient?: string;
   image?: string;
+  imageFilter?: 'none' | 'grayscale' | 'warm' | 'moody';
+  imagePositionX?: number;
+  imagePositionY?: number;
+  imageScale?: number;
+  overlayOpacity?: number;
+}
+
+export interface CanvasElement {
+  id: string;
+  pageId: string;
+  type: 'text' | 'image' | 'divider';
+  x: number; // percentage 0..100 from left
+  y: number; // percentage 0..100 from top
+  width?: number; // percentage 10..100
+  content?: string;
+  imageUrl?: string;
+  imageFilter?: 'none' | 'grayscale' | 'warm' | 'moody';
+  borderRadius?: number;
+  opacity?: number;
+  style?: TextStyleConfig;
 }
 
 export interface BookletPageItem {
@@ -349,6 +370,7 @@ export interface PackageData {
   textStyles?: Record<string, TextStyleConfig>;
   pagesList?: BookletPageItem[];
   pageBackgrounds?: Record<string, PageBackgroundConfig>;
+  elements?: CanvasElement[];
   createdAt?: string;
   updatedAt?: string;
 }

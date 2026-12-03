@@ -57,8 +57,10 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const isPackagesPage = pathname === '/packages';
+
   return (
-    <div className="flex h-[100dvh] min-h-[100dvh] overflow-hidden bg-[#F8FAFC] dark:bg-[#0c0d0e] text-gray-900 dark:text-[#f3f4f6]">
+    <div className={`flex h-[100dvh] min-h-[100dvh] overflow-hidden ${isPackagesPage ? 'bg-white dark:bg-[#0c0d0e]' : 'bg-[#F8FAFC] dark:bg-[#0c0d0e]'} text-gray-900 dark:text-[#f3f4f6]`}>
       {/* Sidebar (Desktop and Mobile Drawer) */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -66,7 +68,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <Header onOpenMobileNav={() => setSidebarOpen(true)} />
 
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 pb-8 bg-[#F8FAFC] dark:bg-[#0c0d0e]">
+        <main className={`flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 pb-8 ${isPackagesPage ? 'bg-white dark:bg-[#0c0d0e]' : 'bg-[#F8FAFC] dark:bg-[#0c0d0e]'}`}>
           <div key={pathname} className="max-w-7xl mx-auto space-y-6 animate-page-enter">
             {children}
           </div>

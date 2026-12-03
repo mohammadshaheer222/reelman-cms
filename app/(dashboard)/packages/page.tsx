@@ -4,6 +4,7 @@ import { Sparkles, Plus, BookOpen, Trash2, Edit3, Printer } from 'lucide-react';
 import { PackageData, Client } from '@/types';
 import { DEFAULT_PACKAGE } from '@/lib/defaultPackage';
 import { PackageBuilder } from '@/components/packages/PackageBuilder';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -19,6 +20,8 @@ export default function PackagesPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [activePackage, setActivePackage] = useState<PackageData>(DEFAULT_PACKAGE);
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchPackagesAndClients = async (isInitial = false, preserveId?: string) => {
     try {
@@ -36,8 +39,6 @@ export default function PackagesPage() {
           if (match) {
             setActivePackage(match);
           }
-        } else if (isInitial && list.length > 0) {
-          setActivePackage(list[0]);
         }
       }
 
@@ -65,17 +66,27 @@ export default function PackagesPage() {
     toast.info('New blank template loaded. Customize and save.');
   };
 
-  const handleDeletePackage = async (id: string, e: React.MouseEvent) => {
+  const handleDeletePackage = (id: string, e: React.MouseEvent, title?: string) => {
     e.stopPropagation();
-    if (!confirm('Are you sure you want to delete this package template?')) return;
+    setDeleteTarget({ id, title: title || 'this package template' });
+  };
+
+  const confirmDeletePackage = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/packages/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/packages/${deleteTarget.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete package');
       toast.success('Package deleted');
-      setPackages((prev) => prev.filter((p) => p._id !== id));
-      setActivePackage(DEFAULT_PACKAGE);
+      setPackages((prev) => prev.filter((p) => p._id !== deleteTarget.id));
+      if (activePackage._id === deleteTarget.id) {
+        setActivePackage(DEFAULT_PACKAGE);
+      }
+      setDeleteTarget(null);
     } catch {
       toast.error('Could not delete package');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -118,7 +129,7 @@ export default function PackagesPage() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={(e) => handleDeletePackage(activePackage._id!, e)}
+              onClick={(e) => handleDeletePackage(activePackage._id!, e, activePackage.title)}
               className="h-9 w-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 border-gray-200 shrink-0"
               title="Delete current template"
             >
@@ -167,7 +178,7 @@ export default function PackagesPage() {
                 </Button>
                 <button
                   type="button"
-                  onClick={(e) => handleDeletePackage(p._id!, e)}
+                  onClick={(e) => handleDeletePackage(p._id!, e, p.title)}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 text-gray-400 hover:text-red-600 transition-opacity"
                   title="Delete template"
                 >
@@ -201,6 +212,19 @@ export default function PackagesPage() {
           }}
         />
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Package Layout"
+        description={`Are you sure you want to delete "${deleteTarget?.title || 'this layout'}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="destructive"
+        loading={deleting}
+        onConfirm={confirmDeletePackage}
+      />
     </div>
   );
 }

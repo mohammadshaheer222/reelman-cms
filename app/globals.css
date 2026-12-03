@@ -894,9 +894,8 @@ nav a.dark\:bg-white.bg-\[\#111827\] {
     break-inside: avoid-page !important;
     width: 100% !important;
     max-width: 210mm !important;
-    /* Safe printable height (248mm) calibrated for iPhone iOS Safari & WebKit AirPrint/PDF generator so bottom content never spills to an orphan page */
-    height: 248mm !important;
-    max-height: 248mm !important;
+    height: 296.8mm !important;
+    max-height: 296.8mm !important;
     min-height: 0 !important;
     box-sizing: border-box !important;
     box-shadow: none !important;

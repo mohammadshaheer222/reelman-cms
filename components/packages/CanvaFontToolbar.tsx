@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Bold,
   Italic,
@@ -16,8 +16,9 @@ import {
   ArrowLeft,
   ArrowRight,
   RotateCcw,
+  Trash2,
 } from 'lucide-react';
-import { ALL_FONTS, FONT_WEIGHTS, FONT_SIZES, LUXURY_COLORS, ensureGoogleFontLoaded } from '@/lib/fonts';
+import { ALL_FONTS, FONT_WEIGHTS, FONT_SIZES, LUXURY_COLORS, ensureGoogleFontLoaded, fetchAllGoogleFonts, FontOption } from '@/lib/fonts';
 import { TextStyleConfig } from '@/types';
 
 interface CanvaFontToolbarProps {
@@ -26,6 +27,7 @@ interface CanvaFontToolbarProps {
   currentStyle: TextStyleConfig;
   onStyleChange: (updatedStyle: TextStyleConfig, applyGlobally?: boolean) => void;
   onDeselect: () => void;
+  onDelete?: () => void;
   role?: 'headline' | 'script' | 'body';
 }
 
@@ -35,6 +37,7 @@ export function CanvaFontToolbar({
   currentStyle,
   onStyleChange,
   onDeselect,
+  onDelete,
   role = 'headline',
 }: CanvaFontToolbarProps) {
   const [showColorPicker, setShowColorPicker] = useState(false);
@@ -43,15 +46,24 @@ export function CanvaFontToolbar({
   const [showNudgeMenu, setShowNudgeMenu] = useState(false);
   const [fontSearch, setFontSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [allFonts, setAllFonts] = useState<FontOption[]>(ALL_FONTS);
+
+  useEffect(() => {
+    if (showFontMenu && allFonts.length <= ALL_FONTS.length) {
+      fetchAllGoogleFonts().then(setAllFonts);
+    }
+  }, [showFontMenu, allFonts.length]);
 
   const filteredFonts = useMemo(() => {
-    return ALL_FONTS.filter((font) => {
-      const matchesSearch = font.label.toLowerCase().includes(fontSearch.toLowerCase()) ||
+    const matches = allFonts.filter((font) => {
+      const matchesSearch =
+        font.label.toLowerCase().includes(fontSearch.toLowerCase()) ||
         font.family.toLowerCase().includes(fontSearch.toLowerCase());
       const matchesCategory = selectedCategory === 'All' || font.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [fontSearch, selectedCategory]);
+    return matches.slice(0, 120);
+  }, [allFonts, fontSearch, selectedCategory]);
 
   const isBold =
     currentStyle.fontWeight === '700' ||
@@ -140,7 +152,10 @@ export function CanvaFontToolbar({
   };
 
   return (
-    <div className="no-print w-full max-w-[620px] bg-white/95 dark:bg-[#14171d]/95 backdrop-blur-md border border-gray-200 dark:border-neutral-800 shadow-xl rounded-2xl p-2 transition-all animate-in fade-in slide-in-from-top-1 duration-150 text-gray-800 dark:text-neutral-200">
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="no-print w-full max-w-[760px] bg-white/95 dark:bg-[#14171d]/95 backdrop-blur-md border border-gray-200 dark:border-neutral-800 shadow-xl rounded-2xl p-2 transition-all animate-in fade-in slide-in-from-top-1 duration-150 text-gray-800 dark:text-neutral-200"
+    >
       <div className="flex flex-wrap items-center gap-1.5 py-0.5">
         {/* 1. Font Family Dropdown */}
         <div className="relative shrink-0">
@@ -161,7 +176,7 @@ export function CanvaFontToolbar({
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search 50+ Google Fonts..."
+                  placeholder={`Search ${allFonts.length}+ Google Fonts...`}
                   value={fontSearch}
                   onChange={(e) => setFontSearch(e.target.value)}
                   className="w-full h-8 pl-8 pr-2.5 text-xs rounded-xl bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 focus:outline-none focus:ring-1 focus:ring-[#111827]"
@@ -169,7 +184,7 @@ export function CanvaFontToolbar({
               </div>
 
               <div className="flex items-center gap-1 overflow-x-auto pb-1 visible-horizontal-scrollbar">
-                {['All', 'Serif & Luxury', 'Script & Calligraphy', 'Sans-Serif & Modern'].map((cat) => (
+                {['All', 'Serif & Luxury', 'Script & Calligraphy', 'Sans-Serif & Modern', 'Display & Editorial', 'Monospace'].map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -265,6 +280,39 @@ export function CanvaFontToolbar({
         >
           <Bold className="w-3.5 h-3.5" />
         </button>
+
+        {/* 3.5 Uppercase & Letter Spacing */}
+        <button
+          type="button"
+          onClick={toggleUppercase}
+          className={`h-8 px-2 rounded-xl flex items-center justify-center shrink-0 text-[11px] font-bold transition-all ${
+            isUppercase
+              ? 'bg-[#111827] text-white shadow-xs'
+              : 'bg-gray-50 dark:bg-neutral-800 hover:bg-gray-100 dark:hover:bg-neutral-700 border border-gray-200 dark:border-neutral-700 text-gray-700 dark:text-neutral-300'
+          }`}
+          title="Uppercase"
+        >
+          AA
+        </button>
+
+        <select
+          value={currentStyle.letterSpacing || ''}
+          onChange={(e) =>
+            onStyleChange({
+              ...currentStyle,
+              letterSpacing: e.target.value || undefined,
+            })
+          }
+          className="h-8 px-1.5 bg-gray-50 dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 rounded-xl text-[11px] font-semibold text-gray-700 dark:text-neutral-300 cursor-pointer focus:outline-none"
+          title="Letter Spacing"
+        >
+          <option value="">Spacing</option>
+          <option value="0em">Normal</option>
+          <option value="0.08em">airy</option>
+          <option value="0.16em">Wide</option>
+          <option value="0.24em">Editorial</option>
+          <option value="0.32em">Luxury</option>
+        </select>
 
         {/* 4. Italic (I) */}
         <button
@@ -436,15 +484,27 @@ export function CanvaFontToolbar({
           )}
         </div>
 
-        {/* Done / Close Button */}
-        <button
-          type="button"
-          onClick={onDeselect}
-          className="p-1.5 hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-white ml-auto shrink-0 transition-colors"
-          title="Done Editing"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="ml-auto flex items-center gap-1 shrink-0">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="p-1.5 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl text-red-500 transition-colors"
+              title="Delete element"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+          {/* Done / Close Button */}
+          <button
+            type="button"
+            onClick={onDeselect}
+            className="p-1.5 hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors"
+            title="Done Editing"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
